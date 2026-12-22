@@ -1,0 +1,21 @@
+# The save contract: the seeded career blob reads back exactly, a real run end moves the
+# counters once, and the fixture bytes load into a fresh run.
+target starfighter
+seed 7
+title The career blob and the run-end save
+
+fixture starfighter_career_v1.bin career
+wait 1.2
+expect_log "ready, best 0, 4 runs 2 wins"
+dbg title
+shot title_career.png
+dbg start
+dbg hit
+wait 1.8
+dbg hit
+wait 1.8
+dbg hit
+expect_log "screen=starfighter_defeat"
+dbg title
+shot title_after_defeat.png
+dbg stats

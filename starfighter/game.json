@@ -1,0 +1,10 @@
+{
+  "id": "starfighter",
+  "name": "STARFIGHTER",
+  "author": "Porthole port",
+  "version": 1,
+  "status": "production",
+  "api_major": 1,
+  "api_minor": 10,
+  "accent": [249, 197, 78]
+}

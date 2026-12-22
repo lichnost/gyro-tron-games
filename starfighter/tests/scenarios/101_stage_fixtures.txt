@@ -1,0 +1,50 @@
+# The flight fixtures: one live squadron with volleys fired, then every stage reached
+# through its dbg fixture, each screen asserted and pinned.
+target starfighter
+seed 3
+title A live squadron, then every stage fixture
+
+wait 1.2
+dbg start
+expect_log "screen=starfighter_squadron"
+wait 0.5
+shot squadron.png
+tap 233 233
+wait 0.3
+tap 233 233
+wait 0.4
+dbg stats
+expect_log "sf_stats stage=squadron .*volleys=[2-9]"
+shot firing.png
+dbg waveclear
+expect_log "screen=starfighter_waveclear"
+wait 0.2
+shot waveclear.png
+dbg entry
+expect_log "screen=starfighter_trenchentry"
+wait 0.2
+shot entry.png
+dbg trench
+expect_log "screen=starfighter_trench"
+wait 0.5
+shot trench.png
+dbg target
+expect_log "screen=starfighter_target"
+wait 0.6
+shot target.png
+dbg torpedo
+expect_log "screen=starfighter_torpedo"
+wait 0.2
+shot torpedo.png
+dbg explosion
+expect_log "screen=starfighter_explosion"
+wait 0.2
+shot explosion.png
+dbg victory
+expect_log "screen=starfighter_victory"
+wait 0.2
+shot victory.png
+dbg defeat
+expect_log "screen=starfighter_defeat"
+wait 0.2
+shot defeat.png

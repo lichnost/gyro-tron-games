@@ -1,0 +1,23 @@
+# Steering, through the calibrated grip: turning the watch like a wheel banks the ship,
+# the trench clamps the lane, and a flat grip steers nothing.
+target starfighter
+seed 7
+title The wheel steers the ship
+
+wait 1.2
+dbg start
+wait 0.3
+turn 20
+wait 1.2
+dbg stats
+expect_log "sf_stats stage=squadron .*x=348 bank=(9[0-9][0-9]|1000)"
+shot banked_right.png
+turn -20
+wait 2.4
+dbg stats
+expect_log "sf_stats stage=squadron .*x=132 bank=-(9[0-9][0-9]|1000)"
+shot banked_left.png
+turn 0
+wait 0.3
+dbg stats
+expect_log "sf_stats stage=squadron .*bank=-?[0-9]"

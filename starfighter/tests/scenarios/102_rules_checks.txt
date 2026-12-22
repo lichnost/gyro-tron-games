@@ -1,0 +1,15 @@
+# The pure-rule suites the script grammar cannot reach: the original's seeded rule cases
+# and the winnability pilots, run inside the game through the fixture hooks and asserted
+# on their summary lines.
+target starfighter
+seed 7
+title The pure-rule suites and the pilots
+
+wait 1.2
+dbg checks
+expect_log "sf_checks done n=16 fail=0"
+dbg soak
+expect_log "sf_soak natural 12 pilots: .* 0 fails"
+expect_log "sf_soak novice original recenter: [2-9][0-9]/30 wins"
+expect_log "sf_soak novice hold safe lane: 2[7-9]/30 wins"
+expect_log "sf_soak done fail=0"

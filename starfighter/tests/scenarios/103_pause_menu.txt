@@ -1,0 +1,16 @@
+# The console's pause menu over a live run: swipe left opens it, the RESTART GAME row
+# begins a complete fresh run in flight.
+target starfighter
+seed 7
+title The pause menu and its RESTART GAME row
+
+wait 1.2
+dbg start
+wait 0.4
+swipe 300 233 100 233
+wait 0.5
+shot pause.png
+tap 233 197
+expect_log "screen=starfighter_squadron"
+dbg stats
+expect_log "sf_stats stage=squadron .*score=0 .*volleys=0"

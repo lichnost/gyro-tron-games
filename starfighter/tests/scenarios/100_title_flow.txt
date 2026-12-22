@@ -1,0 +1,22 @@
+# The natural page flow, driven by taps alone: title -> grip lesson -> brief -> flight.
+# The grip page needs 350 ms of a settled upright hold before CONTINUE goes on; on this
+# seed the neutral lands at (0, 1000, 0) exactly.
+target starfighter
+seed 7
+title Title, the grip lesson and the brief, driven by taps
+
+wait 1.6
+shot title.png
+expect_log "screen=starfighter_title"
+tap 233 343
+expect_log "screen=starfighter_calibrate"
+wait 0.6
+dbg grip
+expect_log "sf_grip ready=1 progress=1000"
+shot calibrate.png
+tap 233 343
+expect_log "screen=starfighter_brief"
+shot brief.png
+wait 0.4
+tap 233 343
+expect_log "screen=starfighter_squadron"
