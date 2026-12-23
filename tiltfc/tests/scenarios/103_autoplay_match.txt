@@ -1,0 +1,12 @@
+# The scripted bot plays a whole match end to end: goals with their GOAL! banners, the
+# third one into the Full time page with the cup and the lit go sign. The rules engine
+# is the original's, seeded - the whole match replays deterministically. Needs the
+# game's own FC_AUTOPLAY build.
+target tiltfc
+seed 1
+define FC_AUTOPLAY
+title The bot plays a whole match
+
+wait_log fc.final 200
+wait 4.5
+shot fulltime.png

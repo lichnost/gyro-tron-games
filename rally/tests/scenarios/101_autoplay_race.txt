@@ -1,0 +1,14 @@
+# The scripted bot races a whole three-lap race end to end: the chase view with its
+# rivals, the finish, the results with the time it earned and the ladder step. The rules
+# engine is the original's, seeded - the whole race replays deterministically. Needs the
+# game's own RL_AUTOPLAY build.
+target rally
+seed 1
+define RL_AUTOPLAY
+title The bot races a full race
+
+wait 30
+shot racing.png
+wait_log rl.finish 200
+wait 0.8
+shot results.png

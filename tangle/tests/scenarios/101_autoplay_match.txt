@@ -1,0 +1,14 @@
+# The scripted you plays a whole match end to end: rounds with their trails, the over
+# plates, the points moving, the Win page with the final scores. The rules are the
+# original's, seeded - the match replays deterministically. Needs the game's own
+# TG_AUTOPLAY build.
+target tangle
+seed 1
+define TG_AUTOPLAY
+title The bot plays a whole match
+
+wait 12
+shot round.png
+wait_log screen=tangle_win 200
+wait 0.5
+shot win.png

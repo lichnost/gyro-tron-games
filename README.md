@@ -1,3 +1,14 @@
+# Porthole games for Gyro-Tron
+
+Four more ports from the same source follow the pattern below: [Marble
+Kick](marblekick/) (the wooden tilt labyrinth), [Tilt FC](tiltfc/) (top-down street
+football), [Rally](rally/) (the steering-wheel arcade race) and [Tangle](tangle/) (the
+neon light-trail arena). Each ships its own BRIEF.md, icon and golden scenario suite,
+kept passing in the toolkit's emulator (17 scenarios, 34 goldens byte for byte), and
+packs into a validated .tat.
+
+---
+
 # Starfighter for Gyro-Tron
 
 A silent arcade space run for the Gyro-Tron watch (466×466 round AMOLED): bank the

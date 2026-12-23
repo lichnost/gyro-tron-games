@@ -1,0 +1,14 @@
+# A first visit: the ring page fills while the watch is held upright and still, the tap
+# (the card accepts it) starts the race, the countdown runs and the grid waits at GO.
+target rally
+seed 1
+title The ring page, the countdown, the grid
+
+wait 1.2
+shot ring.png
+tap 233 233
+wait_log screen=rally_race 5
+wait 1.2
+shot countdown.png
+wait 2.2
+shot grid.png

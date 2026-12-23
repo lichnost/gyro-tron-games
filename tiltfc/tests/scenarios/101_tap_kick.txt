@@ -1,0 +1,17 @@
+# Tilt steers the kid's player up the court; a tap with the ball kicks it. The run
+# toward the top goal and the kick, then the play that follows.
+target tiltfc
+seed 1
+title Run up the court and kick
+
+flat 1
+wait 1.6
+tap 233 233
+wait_log screen=tiltfc_match 6
+pitch 100
+flat 0
+wait 1.2
+shot running.png
+tap 233 233
+wait 0.5
+shot kicked.png

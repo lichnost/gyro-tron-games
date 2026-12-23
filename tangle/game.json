@@ -1,0 +1,10 @@
+{
+  "id": "tangle",
+  "name": "TANGLE",
+  "author": "Porthole port",
+  "version": 1,
+  "status": "dev",
+  "api_major": 1,
+  "api_minor": 9,
+  "accent": [64, 240, 255]
+}

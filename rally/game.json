@@ -1,0 +1,10 @@
+{
+  "id": "rally",
+  "name": "RALLY",
+  "author": "Porthole port",
+  "version": 1,
+  "status": "dev",
+  "api_major": 1,
+  "api_minor": 9,
+  "accent": [69, 227, 255]
+}

@@ -1,0 +1,12 @@
+# The recorded solutions replay against the ported physics: every level scores, in
+# order, and the run ends on the Done page with the stars the run earned. The
+# strongest regression there is - each recording was made against the original's
+# simulator, and replays here unchanged. Needs the game's own MK_AUTOPLAY build.
+target marblekick
+seed 1
+define MK_AUTOPLAY
+title The recorded solutions score all twelve levels
+
+wait_log mk.autoplay.done 180
+wait 1.5
+shot done.png

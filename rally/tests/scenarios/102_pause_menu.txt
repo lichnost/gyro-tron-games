@@ -1,0 +1,14 @@
+# Swipe left during a race opens the console pause menu; QUIT RACE returns to the tracks.
+target rally
+seed 1
+define RL_AUTOPLAY
+title The pause menu and its quit row
+
+wait 5
+swipe 300 233 150 233 0.25
+wait 0.6
+shot menu.png
+tap 233 195
+wait_log screen=rally_tracks 5
+wait 0.4
+shot tracks.png

@@ -1,0 +1,11 @@
+# A finished level returns in the save: the fixture (a real save store captured after
+# level 1 was scored) boots the game straight into level 2, past the grip lesson, with
+# the level coin showing on the rim.
+target marblekick
+seed 1
+fixture marblekick_save.bin
+title The save: level 2 on boot, the coin on the rim
+
+wait 0.8
+wait_log ready..level.2 5
+shot save_play.png

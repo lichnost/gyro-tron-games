@@ -1,0 +1,10 @@
+{
+  "id": "tiltfc",
+  "name": "TILT FC",
+  "author": "Porthole port",
+  "version": 1,
+  "status": "dev",
+  "api_major": 1,
+  "api_minor": 9,
+  "accent": [127, 220, 207]
+}

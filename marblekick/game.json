@@ -1,0 +1,10 @@
+{
+  "id": "marblekick",
+  "name": "MARBLE KICK",
+  "author": "Porthole port",
+  "version": 1,
+  "status": "dev",
+  "api_major": 1,
+  "api_minor": 9,
+  "accent": [217, 164, 65]
+}

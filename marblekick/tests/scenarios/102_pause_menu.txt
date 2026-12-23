@@ -1,0 +1,17 @@
+# Swipe left opens the console pause menu with the game's rows; RESTART LEVEL plays
+# the level again.
+target marblekick
+seed 1
+title The pause menu and its restart row
+
+flat 1
+wait 1.6
+tap 233 233
+wait_log screen=marblekick_play
+swipe 300 233 150 233 0.25
+wait 0.6
+shot menu.png
+tap 233 195
+wait_log screen=marblekick_play
+wait 0.4
+shot restarted.png

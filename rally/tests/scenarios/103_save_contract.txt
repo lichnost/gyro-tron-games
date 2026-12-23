@@ -1,0 +1,12 @@
+# A finished race returns in the save: the fixture (a real save store captured after the
+# bot's race) boots with the best time shown on the track cards, and the ladder step it
+# earned is the level the next race runs at.
+target rally
+seed 1
+fixture rally_save.bin
+title The save: the best time and the ladder step
+
+wait 0.6
+wait_log screen=rally_tracks 5
+wait 0.4
+shot save_tracks.png

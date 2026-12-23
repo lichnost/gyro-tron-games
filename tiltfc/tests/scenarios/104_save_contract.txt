@@ -1,0 +1,14 @@
+# A finished match returns in the save: the fixture (a real save store captured after
+# the bot's match) boots with the win counted, past the teaching lines - the ring alone
+# starts the next match, one rung harder.
+target tiltfc
+seed 1
+fixture tiltfc_save.bin
+title The save: the win counted, the teaching gone
+
+wait 0.8
+wait_log wins.1.level.0.rung.2 5
+shot save_calibrate.png
+tap 233 233
+wait_log screen=tiltfc_kickoff 5
+shot save_kickoff.png

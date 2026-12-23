@@ -1,0 +1,17 @@
+# A tilt rolls the ball down the pitch into the goal: tip the flat watch 10 degrees
+# (the bottom edge down), the ball creeps off the start, over a star, into the mouth.
+# The goal page shows the wooden GOAL! blocks and the pennants.
+target marblekick
+seed 1
+title Tilt roll into the goal, and the goal page
+
+flat 1
+wait 1.6
+tap 233 233
+wait_log screen=marblekick_play
+pitch 80
+flat 0
+wait 0.9
+shot rolling.png
+wait_log mk.goal.level=1 30
+shot goal.png

@@ -1,0 +1,17 @@
+# The natural flow: the card's ring fills while the watch is held upright and still, a tap
+# starts the count, the hold ring settles, the round runs and the bots finish it.
+target tangle
+seed 1
+title The card, the count, the round
+
+wait 1.5
+shot card.png
+tap 233 233
+wait 0.6
+tap 233 233
+wait_log screen=tangle_count 5
+wait 1.2
+shot count.png
+wait_log screen=tangle_play 6
+wait 2.5
+shot play.png

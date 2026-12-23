@@ -1,0 +1,16 @@
+# The calibrate page's ring, the teaching lines, a tap: kickoff with its chevrons and
+# the countdown, then the match.
+target tiltfc
+seed 1
+title Calibrate, the kickoff's countdown, the match
+
+flat 1
+wait 1.6
+shot show.png
+tap 233 233
+wait_log screen=tiltfc_kickoff 5
+wait 0.9
+shot kickoff.png
+wait_log screen=tiltfc_match 5
+wait 0.6
+shot match.png
