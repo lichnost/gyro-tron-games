@@ -27,6 +27,7 @@
 // Written against tat_api.h alone. Built as a package with tools/mktat.py.
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "tat/tat_api.h"
@@ -44,13 +45,34 @@ static const tat_api_t *T;
 // Panel px onto the canvas: the arena's 480-px disc, edge to edge, on the round glass (224 px panel -> 109).
 #define TG_K (109.0f / TG_ARENA_R)
 
+// Panel px (the original's 480-px glass) onto the canvas.
+static int ds(float v) { return (int)lroundf(v * TG_K); }
+#define TG_PX(v) ((v)*TG_K + (CC - TG_CX * TG_K))
+#define TG_PY(v) ((v)*TG_K + (CC - TG_CY * TG_K))
+
+static int isqrt(int v) {
+    if (v <= 0) return 0;
+    int r = 0, bit = 1 << 30;
+    while (bit > v) bit >>= 2;
+    while (bit) {
+        if (v >= r + bit) {
+            v -= r + bit;
+            r = (r >> 1) + bit;
+        } else {
+            r >>= 1;
+        }
+        bit >>= 2;
+    }
+    return r;
+}
+
 // Telemetry: -D TG_DEBUG logs the round a few times a second; -D TG_AUTOPLAY plays matches with a scripted
 // you (and skips the card). Neither ships.
 // #define TG_DEBUG 1
 // #define TG_AUTOPLAY 1
 
-enum { SC_CARD, SC_COUNT, SC_PLAY, SC_OVER, SC_WIN };
-static const char *const SCREEN_NAME[] = {"card", "count", "play", "over", "win"};
+enum { SC_TITLE, SC_CARD, SC_COUNT, SC_PLAY, SC_OVER, SC_WIN };
+static const char *const SCREEN_NAME[] = {"title", "card", "count", "play", "over", "win"};
 
 // The look's colors, the original's palette.
 #define TG_RGB_BG 0x03040a
@@ -80,9 +102,10 @@ static struct {
     int screen;
     uint8_t score[4], match_winner;
     int you;
-    bool dirty, hopped_out, card_next;
+    bool dirty, hopped_out, card_next, taught, to_title;
+    int taught_int;
     uint32_t ms, page_ms, step_ms, debug_ms, seed, rounds, over_hold;
-    int8_t *lum;         // every palette index's brightness, for the pens' where-brighter rule
+    uint8_t *lum;        // every palette index's brightness (the 565 channels' r*2+g+b), for where-brighter
     uint8_t *layer;      // the trail layer, painted incrementally (canvas px)
     // the trail layer's reading: what each trail has been drawn to
     uint32_t read[4], round_drawn;
@@ -91,10 +114,14 @@ static struct {
 
 // ---------------------------------------------------------------- the palette and its brightness
 
-static int idx_lum(uint8_t i) { return g.lum ? g.lum[i] : 0; }
-
 static uint8_t col_of[3 * 4 + 8];   // the pens' bands, by player, then the shared inks
 static uint8_t col_bg, col_grid, col_ink, col_lime, col_hud, col_hud_dim, col_card;
+
+// Every colour the game makes, remembered: the how-to card's shade halves each channel of whatever is under
+// it, and a pixel's index has to map back to its rgb for that.
+static uint32_t pal_rgb[256];
+static bool pal_dim_done[256];
+static uint8_t pal_dim[256];
 
 // The canvas takes the trail layer: the trails live on it, the heads and words go over.
 static void paint_layer(void) {
@@ -103,7 +130,11 @@ static void paint_layer(void) {
 
 static uint8_t make_col(uint32_t rgb) {
     const uint8_t i = T->canvas_color(g.cv, T->rgb((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255));
-    g.lum[i] = (uint8_t)(((rgb >> 16) & 255) * 2 + ((rgb >> 8) & 255) + ((rgb & 255) >> 1));
+    // The brightness the where-brighter rule compares, the original's lum(): the 565 channels' r*2 + g + b.
+    // (An rgb888-weighted byte table wraps - a lime or white pen then reads dimmer than the felt it draws on.)
+    const int r5 = ((rgb >> 16) & 255) >> 3, g6 = ((rgb >> 8) & 255) >> 2, b5 = (rgb & 255) >> 3;
+    g.lum[i] = (uint8_t)(r5 * 2 + g6 + b5);
+    pal_rgb[i] = rgb;
     return i;
 }
 
@@ -123,16 +154,28 @@ static TgPen pen_of(uint32_t core, uint32_t glow, float half) {
     return p;
 }
 
-static TgPen pen_player(int i, int you) {
-    if (i == you) return pen_of(mix_rgb(RGB_COLS[i], 0xffffff, 70), RGB_COLS[i], TG_TRAIL_HALF * TG_K * 2);
-    return pen_of(RGB_COLS[i], RGB_COLS[i], TG_TRAIL_HALF * TG_K * 2);
+// One band: the arena's faint grid (solid, the glow bands collapse onto the core).
+static TgPen pen_solid(uint32_t c, float half) {
+    TgPen p = pen_of(c, c, half);
+    p.r[1] = p.r[2] = half;
+    p.r2[1] = p.r2[2] = half * half;
+    return p;
 }
+
+static TgPen pen_player(int i, int you) {
+    if (i == you) return pen_of(mix_rgb(RGB_COLS[i], 0xffffff, 70), RGB_COLS[i], TG_TRAIL_HALF * TG_K);
+    return pen_of(RGB_COLS[i], RGB_COLS[i], TG_TRAIL_HALF * TG_K);
+}
+
+// Where the pens write: the trail layer for the trails and the backdrop, the canvas for everything the frame
+// draws over them (the wall, the heads, the words). The original separates the same way (render.cpp's dst_).
+static uint8_t *g_dst;
 
 // Writes a band's colour where it is brighter than what is there: the crossing of two lines keeps the brighter.
 static void put(int x, int y, uint8_t c) {
     if (x < 0 || y < 0 || x >= CW || y >= CW) return;
     const int at = y * CW + x;
-    if (g.lum[c] > g.lum[g.layer[at]]) g.layer[at] = c;
+    if (g.lum[c] > g.lum[g_dst[at]]) g_dst[at] = c;
 }
 
 // A segment with round ends, over the layer.
@@ -464,42 +507,116 @@ static float stick_steer(float heading) {
 }
 
 
-static float fx_radius(const TgFx *f, uint32_t ms) {
-    const float u = (float)(ms - f->ms) / 1200;
-    return f->kind == TG_FX_CRASH ? 4 + u * 40 + 12 : 8 + u * 2 * 50;
-}
-
 static bool fx_live(const TgRound *r, const TgFx *f) { return r->ms - f->ms < (f->kind == TG_FX_CRASH ? 1200 : 600); }
 
 static float lift_of(const TgPlayer *p) {
     return p->airMs ? sinf((1 - (float)p->airMs / TG_HOP_MS) * 3.14159265f) : 0;
 }
 
-// The backdrop: black, and the arena's faint grid.
-static void backdrop(void) {
-    const uint8_t bg = make_col(TG_RGB_BG), grid = make_col(TG_RGB_GRID);
-    memset(g.layer, bg, (size_t)(CW * CW));
-    for (int y = 0; y < CW; y++)
-        for (int x = 0; x < CW; x++)
-            if ((x / 2) % 6 == 0 && (y / 2) % 6 == 0) g.layer[y * CW + x] = grid;
+// ---------------------------------------------------------------- the stroke font (render.cpp's FONT)
+
+// Each glyph on a 4 x 6 grid, strokes of points "xy" (x 0-4, y 0-6, y down), spaces between strokes. On the
+// canvas its grid unit u is the original's times TG_K, and its strokes are the pens' beams.
+typedef struct { char ch; const char *s; } TgGlyph;
+static const TgGlyph TG_FONT[] = {
+    {'A', "0602204246 0343"}, {'B', "06003041423303 3344453606"}, {'C', "401001051646"}, {'D', "06003042443606"},
+    {'E', "40000646 0333"}, {'F', "400006 0333"}, {'G', "41301001051636454323"}, {'H', "0006 4046 0343"},
+    {'I', "1030 2026 1636"}, {'J', "4045361605"}, {'K', "0006 400346"}, {'L', "000646"}, {'M', "0600234046"},
+    {'N', "06004640"}, {'O', "103041453616050110"}, {'P', "06003041423303"}, {'Q', "103041453616050110 2446"},
+    {'R', "06003041423303 2346"}, {'S', "413010010213334445361605"}, {'T', "0040 2026"}, {'U', "000516364540"},
+    {'V', "002640"}, {'W', "0016233640"}, {'X', "0046 4006"}, {'Y', "002340 2326"}, {'Z', "00400646"},
+    {'0', "103041453616050110 3115"}, {'1', "112026 1636"}, {'2', "01103041420646"},
+    {'3', "01103041423313 3344453616 05"}, {'4', "36300444"}, {'5', "4000023243453606"},
+    {'6', "413010010516364544331304"}, {'7', "00404116"}, {'8', "334130100102133344453616050413"},
+    {'9', "4233130201103041453616"}, {'!', "2024 2626"}, {'.', "2626"}, {'-', "1333"}, {':', "2121 2525"},
+    {'?', "0110304142232324 2626"}, {'/', "0640"}, {'\'', "2021"}, {'>', "002306"}, {'<', "402346"},
+    {'+', "2125 0343"},
+};
+#define TG_ADVANCE 6   // grid units a letter takes, its gap included
+
+static const char *tg_glyph(char c) {
+    if (c >= 'a' && c <= 'z') c = (char)(c - 32);   // a player's name: the font has capitals only
+    for (unsigned i = 0; i < sizeof TG_FONT / sizeof TG_FONT[0]; i++)
+        if (TG_FONT[i].ch == c) return TG_FONT[i].s;
+    return NULL;
 }
 
-// The wall ring, cyan while it stands, alarm as it closes.
+static int tg_text_width(const char *s, float u) {
+    const int n = (int)strlen(s);
+    return n ? (int)lroundf((n * TG_ADVANCE - 2) * u) : 0;
+}
+
+// Text centred on cx, its top at y, each grid unit u px, in the pen's strokes.
+static void tg_text(int cx, int y, const char *s, float u, const TgPen *p) {
+    const int w = tg_text_width(s, u);
+    const float x0 = cx - w / 2.0f;
+    for (int i = 0; s[i]; i++) {
+        const char *gl = tg_glyph(s[i]);
+        if (!gl) continue;
+        const float gx = x0 + i * TG_ADVANCE * u;
+        float lx = 0, ly = 0;
+        bool first = true;
+        for (const char *q = gl; *q; q++) {
+            if (*q == ' ') {
+                first = true;
+                continue;
+            }
+            const float x = gx + (q[0] - '0') * u, yy = y + (q[1] - '0') * u;
+            if (first) pen_dot(x, yy, p);
+            else beam(lx, ly, x, yy, p);
+            lx = x;
+            ly = yy;
+            first = false;
+            q++;
+        }
+    }
+}
+
+// A line as thick as its size asks, in one flat colour. The original's words() gives its strokes a glow; on
+// the canvas at half the glass the glow bands would swallow the smaller glyphs, so the lines run core-only -
+// the strokes themselves read as the original's at a glance.
+static void tg_words(int cx, int y, const char *s, float u, uint32_t rgb) {
+    const TgPen p = pen_solid(rgb, 0.4f * u + 0.3f);
+    tg_text(cx, y, s, u, &p);
+}
+
+// The unit that keeps s within w px: a long line shrinks rather than leave the glass.
+static float tg_fit(const char *s, float u, int w) {
+    const int n = (int)strlen(s) * TG_ADVANCE - 2;
+    return n > 0 && n * u > w ? (float)w / n : u;
+}
+
+// ---------------------------------------------------------------- the arena
+
+// The backdrop, into the layer: black, and the arena's faint polar grid - rings, and twelve radial beams
+// (render.cpp's backdrop, its panel px through TG_K).
+static void backdrop(void) {
+    const TgPen gpen = pen_solid(TG_RGB_GRID, 0.6f * TG_K);
+    memset(g.layer, col_bg, (size_t)(CW * CW));
+    g_dst = g.layer;
+    for (float r = 40; r < (float)TG_ARENA_R; r += 46) pen_ring(TG_PX(TG_CX), TG_PY(TG_CY), r * TG_K, &gpen);
+    for (int i = 0; i < 12; i++) {
+        const float a = i * 3.14159265f / 6;
+        beam(TG_PX(TG_CX + cosf(a) * 20), TG_PY(TG_CY + sinf(a) * 20), TG_PX(TG_CX + cosf(a) * TG_ARENA_R),
+             TG_PY(TG_CY + sinf(a) * TG_ARENA_R), &gpen);
+    }
+}
+
+// The wall ring on the frame: cyan while it stands, alarm as it closes, in 3 panel-px steps (wallStep).
 static void arena_wall(void) {
     const TgRound *r = g.round;
     const bool closing = r->ms > TG_WALL_AT_MS;
-    const TgPen p = pen_of(closing ? TG_RGB_ALARM : mix_rgb(RGB_COLS[0], 0xffffff, 40),
-                           closing ? TG_RGB_ALARM : RGB_COLS[0], 0.65f);
-    pen_ring((float)CC, (float)CC, tg_wall(r) * TG_K, &p);
+    const TgPen p = pen_of(closing ? 0xff6b82 : 0x7af6ff, closing ? TG_RGB_ALARM : RGB_COLS[0], 1.3f * TG_K);
+    g_dst = T->canvas_pixels(g.cv);
+    pen_ring(TG_PX(TG_CX), TG_PY(TG_CY), (int)(tg_wall(r) / 3) * 3.0f * TG_K, &p);
 }
 
-// Panel x on the canvas: the arena's centre sits at the canvas's.
-#define TG_PX(v) ((v)*TG_K + (CC - TG_CX * TG_K))
-#define TG_PY(v) ((v)*TG_K + (CC - TG_CY * TG_K))
+// Panel x on the canvas: the arena's centre sits at the canvas's (the macros live by TG_K, up top).
 
-// The trails the ink ring has gained since the last frame; the holes are the ink never laid.
+// The trails the ink ring has gained since the last frame, into the layer; the holes are the ink never laid.
 static void catch_up(void) {
     const TgRound *r = g.round;
+    g_dst = g.layer;
     for (int i = 0; i < 4; i++) {
         uint32_t n = g.read[i];
         const uint32_t from = r->inked[i] - n > TG_INK_RING ? r->inked[i] - TG_INK_RING : n;
@@ -521,26 +638,42 @@ static void catch_up(void) {
     }
 }
 
-// Heads, your ring, the count's direction arrows; the words lie under them.
+// The YOU label beside your head: the count, and the round's first 1.5 s (a young player could not tell which
+// trail was theirs). Above a head in the lower half, below one in the upper.
+static bool you_mark(bool count_show) {
+    return g.you >= 0 && (count_show || (g.screen == SC_PLAY && g.round->ms < 1500));
+}
+
 static void heads(bool count_show) {
     const TgRound *r = g.round;
+    g_dst = T->canvas_pixels(g.cv);
+    const bool mark = you_mark(count_show);
     for (int i = 0; i < 4; i++) {
         const TgPlayer *p = &r->p[i];
         if (!p->alive) continue;
-        const float l = lift_of(p), y = TG_PY(p->y) - l * 5;
-        const float x = TG_PX(p->x);
-        const TgPen h = pen_of(0xffffff, RGB_COLS[i], (3 + l * 3) * TG_K * 2);
+        const float l = lift_of(p), y = TG_PY(p->y) - l * ds(10), x = TG_PX(p->x);
+        if (l > 0) {   // its shadow on the floor while it hops
+            const TgPen sp = pen_solid(mix_rgb(TG_RGB_BG, RGB_COLS[i], 30), 1.0f * TG_K);
+            pen_ring(x, TG_PY(p->y), ds(3), &sp);
+        }
+        const TgPen h = pen_of(0xffffff, RGB_COLS[i], (3 + l * 3) * TG_K);
         pen_dot(x, y, &h);
         if (i == g.you) {
-            const bool hop_left = !r->p[g.you].hopped;
-            const TgPen rp = hop_left ? pen_of(0xffffff, TG_RGB_INK, 0.6f) : pen_of(0x6a7a80, 0x6a7a80, 0.4f);
-            pen_ring(x, y, (10 + l * 4) * TG_K * 2, &rp);
+            // Your ring: white while the round's hop is still yours, a thin grey one once it is used.
+            const bool hop_left = !p->hopped;
+            const TgPen rp = hop_left ? pen_of(0xffffff, TG_RGB_INK, 1.2f * TG_K) : pen_solid(0x6a7a80, 0.8f * TG_K);
+            pen_ring(x, y, (10 + l * 4) * TG_K, &rp);
+            if (mark) {   // the YOU label, in your colour's glow
+                const float u = 2.2f * TG_K;
+                const TgPen lp = pen_of(TG_RGB_INK, RGB_COLS[i], 0.4f * u + 0.3f);
+                tg_text((int)lroundf(x), (int)lroundf(y + (p->y > TG_CY ? -ds(32) : ds(32)) - 3 * u), "YOU", u, &lp);
+            }
             if (count_show) {   // which way you will go
-                const float ax = x + cosf(p->a) * 15, ay = y + sinf(p->a) * 15;
-                const TgPen a = pen_of(TG_RGB_INK, RGB_COLS[i], 0.6f);
-                beam(x + cosf(p->a) * 7, y + sinf(p->a) * 7, ax, ay, &a);
-                beam(ax, ay, ax - cosf(p->a - 0.5f) * 4, ay - sinf(p->a - 0.5f) * 4, &a);
-                beam(ax, ay, ax - cosf(p->a + 0.5f) * 4, ay - sinf(p->a + 0.5f) * 4, &a);
+                const float ax = x + cosf(p->a) * ds(30), ay = y + sinf(p->a) * ds(30);
+                const TgPen a = pen_of(TG_RGB_INK, RGB_COLS[i], 1.3f * TG_K);
+                beam(x + cosf(p->a) * ds(15), y + sinf(p->a) * ds(15), ax, ay, &a);
+                beam(ax, ay, ax - cosf(p->a - 0.5f) * ds(9), ay - sinf(p->a - 0.5f) * ds(9), &a);
+                beam(ax, ay, ax - cosf(p->a + 0.5f) * ds(9), ay - sinf(p->a + 0.5f) * ds(9), &a);
             }
         }
     }
@@ -548,23 +681,24 @@ static void heads(bool count_show) {
 
 static void effects(void) {
     const TgRound *r = g.round;
+    g_dst = T->canvas_pixels(g.cv);
     for (int k = 0; k < TG_FX_RING; k++) {
         const TgFx *f = &r->fx[k];
         if (!f->ms || !fx_live(r, f)) continue;
         const float u = (float)(r->ms - f->ms) / 1200;
         const float x = TG_PX((float)f->x), y = TG_PY((float)f->y);
         if (f->kind == TG_FX_CRASH) {
-            const float r1 = 3 + u * 20, kk = 1 - u;
+            const float r1 = ds(6) + u * ds(40), kk = 1 - u;
             const TgPen p = pen_of(mix_rgb(TG_RGB_BG, RGB_COLS[f->who], (int)(100 * kk)),
-                                   mix_rgb(TG_RGB_BG, RGB_COLS[f->who], (int)(100 * kk)), 0.6f);
+                                   mix_rgb(TG_RGB_BG, RGB_COLS[f->who], (int)(100 * kk)), 1.2f * TG_K);
             for (int i = 0; i < 10; i++) {
                 const float a = i * 0.628f + f->who;
-                beam(x + cosf(a) * r1, y + sinf(a) * r1, x + cosf(a) * (r1 + 4), y + sinf(a) * (r1 + 4), &p);
+                beam(x + cosf(a) * r1, y + sinf(a) * r1, x + cosf(a) * (r1 + ds(8)), y + sinf(a) * (r1 + ds(8)), &p);
             }
-            pen_ring(x, y, 2 + u * 15, &p);
+            pen_ring(x, y, ds(4) + u * ds(30), &p);
         } else {
-            const TgPen p = pen_of(mix_rgb(TG_RGB_BG, RGB_COLS[f->who], (int)(100 * (1 - 2 * u))), TG_RGB_BG, 0.5f);
-            pen_ring(x, y, 4 + u * 50, &p);
+            const TgPen p = pen_of(mix_rgb(TG_RGB_BG, RGB_COLS[f->who], (int)(100 * (1 - 2 * u))), TG_RGB_BG, 1.0f * TG_K);
+            pen_ring(x, y, ds(8) + u * ds(100), &p);
         }
     }
 }
@@ -581,17 +715,44 @@ static void go(int s) {
     T->log("screen=tangle_%s", SCREEN_NAME[s]);
 }
 
-static void paint_scores(int y) {
-    for (int i = 0; i < 4; i++) {
-        const int cx = CC - 48 + i * 32;
-        T->canvas_fill_circle(g.cv, cx - 8, y + 4, 2, col_of[i]);
-        char s[4];
-        snprintf(s, sizeof(s), "%u", g.score[i]);
-        const uint8_t ink = g.screen != SC_PLAY ? col_ink : g.round->p[i].alive ? col_hud : col_hud_dim;
-        T->canvas_text_centered(g.cv, cx + 6, y - 2, s, ink, 2, true);
+// A filled rectangle with rounded corners (canvas::roundBox): the card's pill and the lime buttons.
+static void round_box(int x0, int y0, int x1, int y1, int r, uint8_t col) {
+    if (r > (x1 - x0) / 2) r = (x1 - x0) / 2;
+    if (r > (y1 - y0) / 2) r = (y1 - y0) / 2;
+    const int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = (y1 - y0) / 2, hw = (x1 - x0) / 2;
+    for (int y = y0; y < y1; y++) {
+        const int a = abs(y - cy);
+        int half;
+        if (a <= hh - r) half = hw;
+        else {
+            const int k = a - (hh - r);
+            half = hw - r + isqrt(r * r - k * k);
+        }
+        int l = cx - half, rr = cx + half;
+        if (l < 0) l = 0;
+        if (rr > CW) rr = CW;
+        if (rr > l) T->canvas_fill_rect(g.cv, l, y, rr - l, 1, col);
     }
 }
 
+// The scores: a dot in each colour and its number beside it, dim while that trail is alive in play (the
+// words and the dots sit under any line: playtest - a line hidden a hint once put a player out).
+static void paint_scores(int y_panel) {
+    const int y = ds(y_panel);
+    for (int i = 0; i < 4; i++) {
+        const int cx = ds(TG_CX - 99) + i * ds(66);
+        const TgPen d = pen_of(RGB_COLS[i], RGB_COLS[i], 4.0f * TG_K);
+        g_dst = T->canvas_pixels(g.cv);
+        pen_dot((float)(cx - ds(12)), (float)(y + ds(9)), &d);
+        char s[4];
+        snprintf(s, sizeof(s), "%u", g.score[i]);
+        const uint32_t ink_rgb = g.screen != SC_PLAY ? TG_RGB_INK
+                                                     : g.round->p[i].alive ? TG_RGB_HUD : TG_RGB_HUD_DIM;
+        tg_words(cx + ds(8), y, s, 3.0f * TG_K, ink_rgb);
+    }
+}
+
+// The hint under the trails: out, the hop, the closing wall, the first round's hop lesson.
 static void paint_hint(void) {
     const TgRound *r = g.round;
     if (g.you < 0) return;
@@ -599,114 +760,223 @@ static void paint_hint(void) {
     if (!r->p[g.you].alive) h = "OUT   TAP TO SKIP";
     else if (r->p[g.you].hopped) h = "HOP USED";
     else if (r->ms > TG_WALL_AT_MS - 5000 && r->ms < TG_WALL_AT_MS) {
-        static char s[] = "WALL IN 5";
+        static char s[] = "WALL IN 5";   // 1 to 5 s
         s[8] = (char)('0' + (TG_WALL_AT_MS - r->ms + 999) / 1000);
         h = s;
-    }
-    if (h) {
-        const uint8_t ink = r->p[g.you].alive ? col_hud : col_ink;
-        T->canvas_text_centered(g.cv, CC, 158, h, ink, 1, true);
-    }
+    } else if (!r->p[g.you].hopped && g.rounds == 1 && r->ms < 6000) h = "TAP TO HOP";
+    if (h) tg_words(ds(TG_CX), ds(330), h, 2.8f * TG_K, r->p[g.you].alive ? TG_RGB_HUD : TG_RGB_INK);
 }
 
+// Everything under the card halves each channel (howto::shade); a pixel's index maps to its dimmed twin,
+// made once on first use.
+static uint8_t dim_color(uint8_t i) {
+    if (!pal_dim_done[i]) {
+        const uint32_t c = pal_rgb[i];
+        pal_dim[i] = make_col(((c >> 16 & 255) / 2) << 16 | ((c >> 8 & 255) / 2) << 8 | (c & 255) / 2);
+        pal_dim_done[i] = true;
+    }
+    return pal_dim[i];
+}
+
+static void card_shade(void) {
+    uint8_t *px = T->canvas_pixels(g.cv);
+    const int n = CW * CW;
+    for (int i = 0; i < n; i++) px[i] = dim_color(px[i]);
+}
+
+// One card line, centred on cx with its top at y (os/howto.cpp's cardText, in Phosphor's stroke capitals).
+static void card_text(const char *s, int cx, int y_panel, uint32_t rgb, bool big) {
+    tg_words(cx, ds(y_panel), s, (big ? 3.5f : 2.8f) * TG_K, rgb);
+}
+
+// The how-to card over the round about to start (os/howto.cpp's draw, the WHEEL pose): the ring fills while
+// the watch is held still, then the two lines and the start pill, the picture rocking the start move. The
+// card's Look, in the arena's own colors: chalk ink, a lime accent, the grid for the ring's track.
 static void paint_card_page(void) {
-    // the how-to card over a dark plate: lime ring, the two lines, the pill
-    T->canvas_fill_rect(g.cv, 0, 0, CW, CW, col_bg);
-    T->canvas_fill_circle(g.cv, CC, CC, 66, col_grid);
-    T->canvas_fill_circle(g.cv, CC, CC, 64, col_card);
-    const int ring_r = 44;
-    const int dots = (int)(tg_card_ring(&g.card) * 72);
-    for (int i = 0; i < 72; i++) {
-        const float a = -1.5708f + i * 0.0872665f;
-        const int x = CC + (int)lroundf(cosf(a) * ring_r), y = CC + 2 + (int)lroundf(sinf(a) * ring_r);
-        T->canvas_fill_circle(g.cv, x, y, 1, i < dots ? col_lime : col_grid);
+    card_shade();
+    const uint32_t ink = TG_RGB_INK, accent = mix_rgb(TG_RGB_BG, TG_RGB_LIME, 60), track = TG_RGB_GRID,
+                   board = mix_rgb(TG_RGB_BG, RGB_COLS[0], 45), skin = 0xffb07a, pill_ink = TG_RGB_LIME;
+    const uint8_t accent_c = make_col(accent), track_c = make_col(track), board_c = make_col(board),
+                  skin_c = make_col(skin);
+    const bool show = g.card.phase != TG_CARD_HOLD;
+    // the wheel, turned by the rock in the lines' state: a disc, its glass, a dot at twelve, gripped at nine
+    // and three o'clock
+    const float rock =
+        show ? 14.0f * sinf((float)(g.card.shown_ms / 60 * 60) * 6.2832f / 1600) : 0;   // in steps, as keyed
+    const float ra = rock * 0.017453f, rcs = cosf(ra), rsn = sinf(ra);
+    const int cy = show ? ds(168) : ds(178);
+    if (!show) {   // the ring round the picture: 72 dots, filling clockwise from the top
+        const int ring_r = ds(104), dot_r = ds(8) > 0 ? ds(8) : 1;
+        const int dots = (int)(tg_card_ring(&g.card) * 72 + 0.5f);
+        for (int i = 0; i < 72; i++) {
+            const float a = -1.5708f + i * 6.2832f / 72;
+            T->canvas_fill_circle(g.cv, ds(TG_CX) + (int)(cosf(a) * ring_r), ds(178) + (int)(sinf(a) * ring_r),
+                                  dot_r, i < dots ? accent_c : track_c);
+        }
     }
-    if (g.card.phase == TG_CARD_HOLD) {
-        T->canvas_text_centered(g.cv, CC, CC - 58, "HOLD IT LIKE THIS", col_ink, 1, true);
-        T->canvas_text_centered(g.cv, CC, CC + 52, tg_card_elbows(&g.card) ? "REST YOUR ELBOWS" : "KEEP STILL",
-                                col_hud, 1, true);
+    T->canvas_fill_circle(g.cv, ds(TG_CX), cy, ds(62), board_c);
+    T->canvas_fill_circle(g.cv, ds(TG_CX), cy, ds(50), col_bg);
+    T->canvas_fill_circle(g.cv, ds(TG_CX) + (int)(rsn * ds(40)), cy - (int)(rcs * ds(40)), ds(7), accent_c);
+    const int gw = ds(30), gh = ds(46);
+    round_box(ds(TG_CX) - (int)(rcs * ds(65)) - gw / 2, cy - (int)(rsn * ds(65)) - gh / 2,
+              ds(TG_CX) - (int)(rcs * ds(65)) + gw / 2, cy - (int)(rsn * ds(65)) + gh / 2, gw / 2, skin_c);
+    round_box(ds(TG_CX) + (int)(rcs * ds(65)) - gw / 2, cy + (int)(rsn * ds(65)) - gh / 2,
+              ds(TG_CX) + (int)(rcs * ds(65)) + gw / 2, cy + (int)(rsn * ds(65)) + gh / 2, gw / 2, skin_c);
+    if (!show) {
+        card_text("HOLD IT LIKE THIS", ds(TG_CX), 306, ink, true);
+        card_text(tg_card_elbows(&g.card) ? "REST YOUR ELBOWS" : "KEEP STILL", ds(TG_CX), 352, accent, false);
     } else {
-        T->canvas_text_centered(g.cv, CC, CC - 58, "TILT TO STEER.", col_ink, 1, true);
-        T->canvas_text_centered(g.cv, CC, CC + 46, "TAP TO HOP ONCE.", col_ink, 1, true);
-        const char *go_line = "TURN TO START";
-        const int w = T->text_width(go_line, 1, true) + 14;
-        T->canvas_fill_rect(g.cv, CC - w / 2, CC - 40, w, 15, col_lime);
-        T->canvas_text_centered(g.cv, CC, CC - 37, go_line, col_bg, 1, true);
+        card_text("TURN TO TURN.", ds(TG_CX), 276, ink, false);
+        card_text("TAP TO HOP.", ds(TG_CX), 318, ink, false);
+        round_box(ds(TG_CX) - ds(144), ds(372), ds(TG_CX) + ds(144), ds(428), ds(28), accent_c);
+        card_text("TURN TO START", ds(TG_CX), 387, pill_ink, false);
     }
 }
 
+// ---------------------------------------------------------------- the pages: title, over, win
+
+// A lime-edged button (render.cpp's button): its ground, the rounded edge in beams, the word centred.
+static void paint_button(int x0, int y0, int x1, int y1, const char *label, bool pressed) {
+    T->canvas_fill_rect(g.cv, x0, y0, x1 - x0, y1 - y0, pressed ? make_col(mix_rgb(TG_RGB_BG, TG_RGB_LIME, 25))
+                                                                : col_bg);
+    const TgPen edge = pen_of(TG_RGB_LIME, TG_RGB_LIME, 1.4f * TG_K);
+    g_dst = T->canvas_pixels(g.cv);
+    beam((float)x0 + ds(6), (float)y0, (float)x1 - ds(6), (float)y0, &edge);
+    beam((float)x0 + ds(6), (float)y1 - 1, (float)x1 - ds(6), (float)y1 - 1, &edge);
+    beam((float)x0, (float)y0 + ds(6), (float)x0, (float)y1 - ds(7), &edge);
+    beam((float)x1 - 1, (float)y0 + ds(6), (float)x1 - 1, (float)y1 - ds(7), &edge);
+    beam((float)x0, (float)y0 + ds(6), (float)x0 + ds(6), (float)y0, &edge);
+    beam((float)x1 - ds(7), (float)y0, (float)x1 - 1, (float)y0 + ds(6), &edge);
+    beam((float)x0, (float)y1 - ds(7), (float)x0 + ds(6), (float)y1 - 1, &edge);
+    beam((float)x1 - 1, (float)y1 - ds(7), (float)x1 - ds(7), (float)y1 - 1, &edge);
+    tg_words((x0 + x1) / 2, (int)lroundf((y0 + y1) / 2.0f - 3 * tg_fit(label, 4.0f * TG_K, x1 - x0 - ds(18))),
+             label, tg_fit(label, 4.0f * TG_K, x1 - x0 - ds(18)), TG_RGB_LIME);
+}
+
+// The buttons' boxes: the original's logical boxes times 3 onto the glass, through TG_K onto the canvas.
+#define MAIN_BOX_C ds(138), ds(312), ds(342), ds(390)
+
+static bool press_in(const tat_input_t *in, int x0, int y0, int x1, int y1) {
+    const int x = in->touch.x / SCALE, y = in->touch.y / SCALE;
+    return in->touch.down && x >= x0 && x < x1 && y >= y0 && y < y1;
+}
+
+static bool tap_in(const tat_gestures_t *ges, int x0, int y0, int x1, int y1) {
+    const int x = ges->x / SCALE, y = ges->y / SCALE;
+    return ges->tap && x >= x0 && x < x1 && y >= y0 && y < y1;
+}
+
+// The title: the logo, a pink beam, the two lines, PLAY - over the fresh round's arena.
+static void paint_title_page(void) {
+    const tat_input_t *in = T->input();
+    T->canvas_fill_rect(g.cv, ds(70), ds(110), ds(410) - ds(70), ds(380) - ds(110), col_bg);
+    const TgPen logo = pen_of(mix_rgb(RGB_COLS[0], 0xffffff, 40), RGB_COLS[0], 2.4f * TG_K);
+    g_dst = T->canvas_pixels(g.cv);
+    tg_text(ds(TG_CX), ds(128), "TANGLE", 9.0f * TG_K, &logo);
+    const TgPen beam_p = pen_of(RGB_COLS[1], RGB_COLS[1], 1.3f * TG_K);
+    beam(ds(130), ds(204), ds(350), ds(204), &beam_p);
+    tg_words(ds(TG_CX), ds(232), "TILT TO STEER", 3.0f * TG_K, TG_RGB_INK);
+    tg_words(ds(TG_CX), ds(262), "TAP TO HOP ONCE", 3.0f * TG_K, TG_RGB_INK);
+    paint_button(MAIN_BOX_C, "PLAY", press_in(in, MAIN_BOX_C));
+}
+
+// The round card's headline: who took the round, in their colour.
 static void paint_over_page(void) {
-    paint_scores(CW - 18);
+    paint_scores(398);
     if (g.ms - g.page_ms >= TG_OVER_CARD_MS) {
-        // the result card: who took the round, in their colour
+        // the round card: a plate with cyan edges, over the trails
+        T->canvas_fill_rect(g.cv, ds(60), ds(190), ds(420) - ds(60), ds(290) - ds(190), col_bg);
+        const TgPen edge = pen_of(mix_rgb(TG_RGB_BG, RGB_COLS[0], 70), RGB_COLS[0], 1.0f * TG_K);
+        g_dst = T->canvas_pixels(g.cv);
+        beam(ds(60), ds(190), ds(420), ds(190), &edge);
+        beam(ds(60), ds(290), ds(420), ds(290), &edge);
         const int w = g.round->winner;
         char s[28];
         if (w < 0) snprintf(s, sizeof(s), "NOBODY TAKES IT");
         else if (w == g.you) snprintf(s, sizeof(s), "ROUND TO YOU");
         else snprintf(s, sizeof(s), "%s TAKES IT", NAMES[w]);
-        const uint32_t c = w < 0 ? TG_RGB_INK : RGB_COLS[w];
-        T->canvas_text_centered(g.cv, CC, 96, s, make_col(mix_rgb(c, 0xffffff, 30)), 2, true);
-        char f[40];
+        const uint32_t c = w < 0 || w > 3 ? TG_RGB_INK : RGB_COLS[w];
+        const TgPen head = pen_of(mix_rgb(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f * TG_K);
+        tg_text(ds(TG_CX), ds(206), s, tg_fit(s, 4.0f * TG_K, ds(340)), &head);
+        char f[48];
         const int got = g.you >= 0 ? tg_points(g.round, g.you) : 0;
         int top = 0, at_top = 0;
         for (int i = 0; i < 4; i++) top = top > g.score[i] ? top : g.score[i];
         for (int i = 0; i < 4; i++) at_top += g.score[i] == top;
-        if (got) snprintf(f, sizeof(f), "+%d FOR YOU", got);
-        else if (top >= TG_WIN_POINTS && at_top > 1) snprintf(f, sizeof(f), "TIED ON TOP");
-        else if (top >= TG_WIN_POINTS)
-            snprintf(f, sizeof(f), "%s HAS %d", g.match_winner == g.you ? "YOU" : NAMES[g.match_winner], top);
-        else snprintf(f, sizeof(f), "FIRST TO %d", TG_WIN_POINTS);
-        T->canvas_text_centered(g.cv, CC, 114, f, col_ink, 1, true);
+        char goal[24] = "FIRST TO 10";
+        if (top >= TG_WIN_POINTS && at_top > 1) snprintf(goal, sizeof(goal), "TIED ON TOP");
+        else if (top >= TG_WIN_POINTS) {
+            const int m = g.match_winner;
+            if (m == g.you) snprintf(goal, sizeof(goal), "YOU HAVE %d", top);
+            else if (m < 4) snprintf(goal, sizeof(goal), "%s HAS %d", NAMES[m], top);
+        }
+        if (got) snprintf(f, sizeof(f), "+%d FOR YOU   %s", got, goal);
+        else snprintf(f, sizeof(f), "%s", goal);
+        tg_words(ds(TG_CX), ds(252), f, tg_fit(f, 2.4f * TG_K, ds(340)), TG_RGB_INK);
     }
 }
 
+// The match is over: who won, the four boards' scores, AGAIN.
 static void paint_win_page(void) {
     const int w = g.match_winner;
     char s[24];
     if (w == g.you) snprintf(s, sizeof(s), "YOU WIN");
-    else snprintf(s, sizeof(s), "%s WINS", w < 0 ? NAMES[0] : NAMES[w]);
-    T->canvas_text_centered(g.cv, CC, 52, s, make_col(mix_rgb(RGB_COLS[w < 0 ? 0 : w], 0xffffff, 40)), 3, true);
+    else snprintf(s, sizeof(s), "%s WINS", w < 0 || w > 3 ? NAMES[0] : NAMES[w]);
+    const uint32_t c = RGB_COLS[w < 0 || w > 3 ? 0 : w];
+    const TgPen head = pen_of(mix_rgb(c, 0xffffff, 40), c, 2.2f * TG_K);
+    g_dst = T->canvas_pixels(g.cv);
+    tg_text(ds(TG_CX), ds(110), s, tg_fit(s, 6.0f * TG_K, ds(380)), &head);
+    const tat_input_t *in = T->input();
     for (int i = 0; i < 4; i++) {
-        const int y = 84 + i * 18;
-        T->canvas_fill_circle(g.cv, CC - 52, y + 4, 2, col_of[i]);
+        const int y = ds(178) + i * ds(30);
+        const TgPen d = pen_of(RGB_COLS[i], RGB_COLS[i], 4.0f * TG_K);
+        pen_dot((float)ds(TG_CX - 128), (float)(y + ds(9)), &d);
+        const uint32_t ink = i == w ? 0xffffff : TG_RGB_INK;
+        tg_words(ds(TG_CX - 52), y + ds(1), i == g.you ? "YOU" : NAMES[i], tg_fit(i == g.you ? "YOU" : NAMES[i],
+                                                                                 2.6f * TG_K, ds(116)), ink);
         char n[4];
         snprintf(n, sizeof(n), "%u", g.score[i]);
-        const uint8_t ink = make_col(i == w ? 0xffffff : TG_RGB_INK);
-        T->canvas_text_centered(g.cv, CC - 22, y, i == g.you ? "YOU" : NAMES[i], ink, 1, true);
-        T->canvas_text_centered(g.cv, CC + 34, y, n, ink, 1, true);
+        tg_words(ds(TG_CX + 80), y + ds(1), n, 2.6f * TG_K, ink);
     }
-    T->canvas_text_centered(g.cv, CC, CW - 30, "TAP TO PLAY AGAIN", col_lime, 1, true);
+    paint_button(MAIN_BOX_C, "AGAIN", press_in(in, MAIN_BOX_C));
 }
 
 static void draw_page(void) {
-    if (g.screen == SC_WIN || g.screen == SC_CARD) {
-        // pages of their own: no arena under them
+    g_dst = T->canvas_pixels(g.cv);
+    if (g.screen == SC_WIN) {
+        // a page of its own: no arena under it
         T->canvas_fill_rect(g.cv, 0, 0, CW, CW, col_bg);
     } else {
+        catch_up();   // the trails the ink ring has gained, into the layer
         paint_layer();
         arena_wall();
+        heads(g.screen == SC_COUNT);
+        effects();
     }
     if (g.screen == SC_COUNT || g.screen == SC_PLAY) paint_hint();
-    if (g.screen == SC_PLAY) paint_scores(CW - 18);
-    heads(g.screen == SC_COUNT);
-    effects();
+    if (g.screen == SC_PLAY) paint_scores(398);
     if (g.screen == SC_COUNT) {
+        // the count's plate, the digit, the hold ring, the two lines under the bottom starts
+        T->canvas_fill_rect(g.cv, ds(TG_CX - 60), ds(TG_CY - 60), ds(TG_CX + 61) - ds(TG_CX - 60),
+                            ds(TG_CY + 61) - ds(TG_CY - 60), col_bg);
+        g_dst = T->canvas_pixels(g.cv);
         const int left = (int)((TG_COUNT_MS - (g.ms - g.page_ms) + 499) / 500);
         char d[2] = {(char)('0' + (left < 1 ? 1 : left > 3 ? 3 : left)), 0};
-        T->canvas_text_centered(g.cv, CC, CC - 15, d, make_col(0xffffff), 4, true);
-        // the hold ring: lime once settled, cyan filling
+        const TgPen digit = pen_of(0xffffff, RGB_COLS[0], 2.6f * TG_K);
+        tg_text(ds(TG_CX), ds(TG_CY - 30), d, 10.0f * TG_K, &digit);
         const float holding = stick_holding();
-        const TgPen rp = pen_of(holding >= 1 ? TG_RGB_LIME : RGB_COLS[0], RGB_COLS[0], 0.8f);
+        const TgPen rp = pen_of(holding >= 1 ? TG_RGB_LIME : RGB_COLS[0], RGB_COLS[0], 1.6f * TG_K);
         for (int i = 0; i < (int)(holding * 48); i++) {
             const float a = -1.5708f + i * 6.2832f / 48;
-            pen_dot(CC + cosf(a) * 28, CC + sinf(a) * 28, &rp);
+            pen_dot((float)ds(TG_CX) + cosf(a) * ds(56), (float)ds(TG_CY) + sinf(a) * ds(56), &rp);
         }
-        T->canvas_text_centered(g.cv, CC, CW - 34, "HOLD IT LIKE YOU PLAY", col_ink, 1, true);
-        T->canvas_text_centered(g.cv, CC, CW - 24, "THEN KEEP STILL", col_ink, 1, true);
+        tg_words(ds(TG_CX), ds(384), "HOLD IT LIKE YOU PLAY", 2.1f * TG_K, TG_RGB_INK);
+        tg_words(ds(TG_CX), ds(412), "THEN KEEP STILL", 2.1f * TG_K, TG_RGB_INK);
     }
     if (g.screen == SC_OVER) paint_over_page();
     if (g.screen == SC_WIN) paint_win_page();
     if (g.screen == SC_CARD) paint_card_page();
+    if (g.screen == SC_TITLE) paint_title_page();
     T->canvas_present(g.cv);
 }
 
@@ -716,7 +986,6 @@ static void start_match(void) {
     memset(g.score, 0, sizeof(g.score));
     g.rounds = 0;
     g.match_winner = 255;
-    g.card_next = true;
     new_round();
 }
 
@@ -731,6 +1000,11 @@ static void new_round(void) {
         g.card_next = false;
         tg_card_begin(&g.card, TG_WHEEL, true);
         go(SC_CARD);
+        return;
+    }
+    if (g.to_title) {   // the title shows the fresh round's arena behind its plate
+        g.to_title = false;
+        go(SC_TITLE);
         return;
     }
     go(SC_COUNT);
@@ -852,9 +1126,17 @@ static void tg_update(float dt) {
 #endif
         tg_card_step(&g.card, grav_now(), g.ms, ges->tap);
         if (g.card.phase == TG_CARD_GO) {
+            if (!g.taught) {   // the game is learned now
+                g.taught = true;
+                T->save_set("taught", 1);
+            }
             stick_settle_on(g.card.neutral);
             go(SC_COUNT);
         }
+        break;
+    }
+    case SC_TITLE: {
+        if (tap_in(ges, MAIN_BOX_C)) start_match();
         break;
     }
     case SC_COUNT: update_count(); break;
@@ -866,7 +1148,7 @@ static void tg_update(float dt) {
         }
         break;
     default:
-        if (ges->tap) start_match();
+        if (tap_in(ges, MAIN_BOX_C)) start_match();   // the Win page's AGAIN
         break;
     }
 }
@@ -918,6 +1200,10 @@ static void tg_begin(const tat_api_t *api) {
     for (int i = 0; i < 4; i++) col_of[i] = make_col(RGB_COLS[i]);
     g.seed = (uint32_t)(T->now_us() / 1000) | 1;
     stick_arm();
+    T->save_get("taught", &g.taught_int, 2);   // a visit that never finished the card teaches the grip
+    g.taught = g.taught_int != 0;
+    g.card_next = !g.taught;   // taught: the title; else the card over the first round
+    g.to_title = g.taught;
     T->log("tangle ready");
     start_match();
 }

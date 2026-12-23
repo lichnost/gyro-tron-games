@@ -33,6 +33,7 @@
 #include "tat/tat_api.h"
 
 #include "calib.h"
+#include "fonts.h"
 #include "match.h"
 #include "tune.h"
 
@@ -77,13 +78,28 @@ static uint8_t C_SUN, C_SUN_EDGE, C_INK, C_WHITE;
 // The kits: shirt, its edge, and the number's ink.
 static uint8_t KIT_SHIRT[4], KIT_EDGE[4], KIT_INK[4];
 static uint8_t C_HAIR[4], C_HEAD_EDGE, C_GLOVE, C_BALL_WHITE, C_BALL_EDGE, C_BALL_PATCH, C_SIGN_FACE;
-static uint8_t C_CUP, C_CUP_DARK;
+static uint8_t C_CUP, C_CUP_DARK, C_SKIN;
+// The rgb the plates, the hint and the card's text mix against (the palette carries the indices).
+#define FC_SUN_RGB 0xFFD23Fu
+#define FC_INK_RGB 0x2A1A18u
+#define FC_SIGN_FACE_RGB 0x2C4A5Eu
+#define C_WHITE_RGB 0xFFFFFFu
 static const uint32_t MAT_RGB[11] = {0xE8C791, 0xCDA66C, 0xD9D3C5, 0x4F5B67, 0xF1EDE2,
                                      0x1F4A48, 0x8CC9C1, 0x7FDCCF, 0x56302B, 0xD69C90, 0xF0735E};
 static const uint32_t KIT_RGB[4][3] = {{0x7FDCCF, 0x2E8A80, 0x1E3A36}, {0x4FB8AC, 0x1F6F67, 0x1E3A36},
                                        {0xF0735E, 0x9E3D2C, 0x2A1A18}, {0xA8412F, 0x5E2016, 0xFFFFFF}};
 
 // ---------------------------------------------------------------- small helpers
+
+// Palette bookkeeping: every colour the game makes is remembered, so the Rubik glyphs can blend over whatever
+// is under them - a pixel's index maps back to its rgb for the mix.
+static uint32_t pal_rgb[256];
+
+static uint8_t col(uint32_t rgb) {
+    const uint8_t i = T->canvas_color(g.cv, T->rgb((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255));
+    pal_rgb[i] = rgb;
+    return i;
+}
 
 #define FC_CX (CC)               // the court's middle on the canvas: low enough that the crown clears the top net
 #define FC_CY (CC + 14)
@@ -139,6 +155,135 @@ static void poly_fill(const int *pts, int n, uint8_t col) {
             xs[j + 1] = key;
         }
         for (int k = 0; k + 1 < nx; k += 2) T->canvas_fill_rect(g.cv, xs[k], y, xs[k + 1] - xs[k] + 1, 1, col);
+    }
+}
+
+// ---------------------------------------------------------------- Rubik Mono One (generated/fonts.h)
+
+// The glyphs blend their 4 bpp coverage over whatever is under them, the 5-bit mix the original's
+// os/font.cpp uses (lv_color_mix); the palette table carries each pixel's index back to its rgb, and the
+// blended colours become palette entries of their own, made once.
+static uint16_t to565(uint32_t rgb) {
+    return (uint16_t)(((rgb >> 8) & 0xF800) | ((rgb >> 5) & 0x07E0) | ((rgb >> 3) & 0x001F));
+}
+static uint32_t from565(uint16_t c) {
+    const int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+    return (uint32_t)((r * 255 + 15) / 31) << 16 | (uint32_t)((g * 255 + 31) / 63) << 8 | (uint32_t)((b * 255 + 15) / 31);
+}
+static uint16_t mix565(uint16_t fg, uint16_t bg, int opa) {
+    const uint32_t m = (uint32_t)(opa + 4) >> 3;
+    const uint32_t b = (bg | (uint32_t)bg << 16) & 0x7E0F81Fu, f = (fg | (uint32_t)fg << 16) & 0x7E0F81Fu;
+    const uint32_t r = ((((f - b) * m) >> 5) + b) & 0x7E0F81Fu;
+    return (uint16_t)(r | r >> 16);
+}
+
+// The glyph's table row: the set is small, strchr finds it; anything else draws nothing (a space).
+static const FcGlyph *fc_glyph(const FcFont *f, char ch) {
+    const char *at = strchr(FC_GLYPHS, ch);
+    return at ? &f->glyphs[at - FC_GLYPHS] : &f->glyphs[0];
+}
+
+static int fc_width(const FcFont *f, const char *s) {
+    int w = 0;
+    for (; *s; s++) w += (fc_glyph(f, *s)->adv_w16 + 8) >> 4;
+    return w;
+}
+
+// The line top that puts a digit's ink (Rubik's digits and capitals are one height) centered on row cy.
+static int fc_mid(const FcFont *f, int cy) {
+    const FcGlyph *d = fc_glyph(f, '0');
+    return cy - (f->line_height - f->baseline - d->ofs_y - d->box_h / 2);
+}
+
+static void fc_text(const FcFont *f, const char *s, int x, int top, uint32_t ink) {
+    uint8_t *px = T->canvas_pixels(g.cv);
+    const uint16_t fg = to565(ink);
+    for (; *s; s++) {
+        const FcGlyph *gl = fc_glyph(f, *s);
+        if (gl->box_w <= 0) continue;
+        const int gx = x + gl->ofs_x, gy = top + f->line_height - f->baseline - gl->box_h - gl->ofs_y;
+        const uint8_t *bm = f->bitmap + gl->bitmap_index;
+        for (int row = 0; row < gl->box_h; row++) {
+            const int yy = gy + row;
+            if (yy < 0 || yy >= CW) continue;
+            for (int k = 0; k < gl->box_w; k++) {
+                const int xx = gx + k;
+                if (xx < 0 || xx >= CW) continue;
+                const int at = row * gl->box_w + k;
+                const int v = (bm[at >> 1] >> ((at & 1) ? 0 : 4)) & 15;
+                if (!v) continue;
+                const uint8_t di = px[yy * CW + xx];
+                const uint16_t mixed = v == 15 ? fg : mix565(fg, to565(pal_rgb[di]), v * 17);
+                px[yy * CW + xx] = col(from565(mixed));
+            }
+        }
+        x += (gl->adv_w16 + 8) >> 4;
+    }
+}
+
+// A line centred on cx, its ink top at `top`.
+static void fc_label(const FcFont *f, const char *s, int cx, int top, uint32_t ink) {
+    fc_text(f, s, cx - fc_width(f, s) / 2, top, ink);
+}
+
+// Upper-cases into `up` (the card's words arrive lower-case; the font has capitals only).
+static void fc_upper(const char *s, char *up, int cap) {
+    int n = 0;
+    for (; s[n] && n < cap - 1; n++) up[n] = s[n] >= 'a' && s[n] <= 'z' ? (char)(s[n] - 32) : s[n];
+    up[n] = 0;
+}
+
+// A filled rectangle with rounded corners (canvas::roundBox): the score tiles, the plates, the hint strip
+// and the card's pill are round boxes in the original.
+static void round_box(int x0, int y0, int x1, int y1, int r, uint8_t col) {
+    if (r > (x1 - x0) / 2) r = (x1 - x0) / 2;
+    if (r > (y1 - y0) / 2) r = (y1 - y0) / 2;
+    const int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = (y1 - y0) / 2, hw = (x1 - x0) / 2;
+    for (int y = y0; y < y1; y++) {
+        const int a = abs(y - cy);
+        int half;
+        if (a <= hh - r) half = hw;
+        else {
+            const int k = a - (hh - r);
+            half = hw - r + isqrt(r * r - k * k);
+        }
+        int l = cx - half, rr = cx + half;
+        if (l < 0) l = 0;
+        if (rr > CW) rr = CW;
+        if (rr > l) T->canvas_fill_rect(g.cv, l, y, rr - l, 1, col);
+    }
+}
+
+static void shade(int y, int l, int r);   // defined with the court, below
+
+// The court in the sun's shadow under a small convex polygon (shadePoly): the go sign's shadow.
+static void poly_shade(const int *pts, int n) {
+    int y0 = CW, y1 = -1;
+    for (int i = 0; i < n; i++) {
+        if (pts[2 * i + 1] < y0) y0 = pts[2 * i + 1];
+        if (pts[2 * i + 1] > y1) y1 = pts[2 * i + 1];
+    }
+    int xs[16];
+    for (int y = y0; y <= y1; y++) {
+        if (y < 0 || y >= CW) continue;
+        int nx = 0;
+        for (int i = 0; i < n && nx < 15; i++) {
+            const int j = (i + 1) % n, ya = pts[2 * i + 1], yb = pts[2 * j + 1];
+            if ((ya <= y && yb > y) || (yb <= y && ya > y)) {
+                const float t = (float)(y - ya) / (float)(yb - ya);
+                xs[nx++] = (int)floorf(pts[2 * i] + (pts[2 * j] - pts[2 * i]) * t);
+            }
+        }
+        for (int i = 1; i < nx; i++) {   // the crossings, left to right
+            const int key = xs[i];
+            int j = i - 1;
+            while (j >= 0 && xs[j] > key) {
+                xs[j + 1] = xs[j];
+                j--;
+            }
+            xs[j + 1] = key;
+        }
+        if (nx >= 2) shade(y, xs[0], xs[nx - 1] + 1);
     }
 }
 
@@ -348,7 +493,7 @@ static void paint_player(int x, int y, FcVec face, int i, bool target) {
         }
     T->canvas_fill_circle(g.cv, x, y, 8, KIT_EDGE[kit]);
     T->canvas_fill_circle(g.cv, x, y, 7, KIT_SHIRT[kit]);
-    T->canvas_text_centered(g.cv, x, y - 3, NUMBER_OF[i], KIT_INK[kit], 1, true);
+    fc_label(&FC_FONT18, NUMBER_OF[i], x, fc_mid(&FC_FONT18, y), KIT_RGB[kit][2]);
     if (target) {   // the pass target gets a sun-yellow marker over him
         const int t[6] = {x - 4, y - 15, x + 4, y - 15, x, y - 10}, in[6] = {x - 2, y - 14, x + 2, y - 14, x, y - 11};
         poly_fill(t, 3, C_SUN_EDGE);
@@ -370,30 +515,26 @@ static void paint_aim_spot(int x, int y) {   // where a shot will cross the goal
 }
 
 // The right-hand scoreboard: coral's goals above (their end), teal's below, the match clock between.
-#define BOARD_X (FC_CX + 90)
-#define TILE 22
-#define CLOCK_R 9
+#define BOARD_X (FC_CX + ds(90))
+#define TILE ds(46)
+#define CLOCK_R ds(17)
+
+static void tile_box(int x0, int y0, int x1, int y1, int r, int kit, const char *s, const FcFont *f) {
+    round_box(x0, y0 + 1, x1, y1 + 1, r, KIT_EDGE[kit]);   // its edge, below it
+    round_box(x0, y0, x1, y1, r, KIT_SHIRT[kit]);
+    if (s) fc_label(f, s, (x0 + x1) / 2, fc_mid(f, (y0 + y1) / 2), KIT_RGB[kit][2]);
+}
 
 static void tile(int cx, int cy, int kit, const char *s) {
-    T->canvas_fill_rect(g.cv, cx - TILE / 2, cy - TILE / 2 + 2, TILE, TILE, KIT_EDGE[kit]);   // its edge, below
-    T->canvas_fill_rect(g.cv, cx - TILE / 2, cy - TILE / 2, TILE, TILE, KIT_SHIRT[kit]);
-    if (s) T->canvas_text_centered(g.cv, cx, cy - 4, s, KIT_INK[kit], 1, true);
+    tile_box(cx - TILE / 2, cy - TILE / 2, cx + TILE / 2, cy + TILE / 2, ds(9), kit, s, &FC_FONT36);
 }
 
 static void paint_scoreboard(int teal, int coral, int hide) {
     char buf[2] = {0, 0};
-    if (hide != 1) {
-        buf[0] = (char)('0' + coral);
-        tile(BOARD_X, FC_CY - 17, 2, buf);
-    } else {
-        tile(BOARD_X, FC_CY - 17, 2, NULL);
-    }
-    if (hide != 0) {
-        buf[0] = (char)('0' + teal);
-        tile(BOARD_X, FC_CY + 17, 0, buf);
-    } else {
-        tile(BOARD_X, FC_CY + 17, 0, NULL);
-    }
+    buf[0] = (char)('0' + coral);
+    tile(BOARD_X, FC_CY - ds(44), 2, hide == 1 ? NULL : buf);
+    buf[0] = (char)('0' + teal);
+    tile(BOARD_X, FC_CY + ds(44), 0, hide == 0 ? NULL : buf);
 }
 
 // A chalk dial with the time played filling it clockwise from the top in dark asphalt.
@@ -401,19 +542,21 @@ static void paint_clock(int steps) {
     T->canvas_fill_circle(g.cv, BOARD_X, FC_CY, CLOCK_R, C_INK);
     T->canvas_fill_circle(g.cv, BOARD_X, FC_CY, CLOCK_R - 1, C_MAT[M_CHALK][0]);
     for (int i = 0; i < steps && i < 24; i++) {
-        const float a0 = -1.5708f + i * 0.2618f, a1 = a0 + 0.2618f, r = CLOCK_R - 1;
+        const float a0 = -1.5708f + i * 0.2618f, a1 = a0 + 0.2618f, r = (float)(CLOCK_R - 1);
         const int t[6] = {BOARD_X, FC_CY, BOARD_X + (int)lroundf(cosf(a0) * r), FC_CY + (int)lroundf(sinf(a0) * r),
                           BOARD_X + (int)lroundf(cosf(a1) * r), FC_CY + (int)lroundf(sinf(a1) * r)};
         poly_fill(t, 3, C_MAT[M_ASPHALT][0]);
     }
 }
 
-// A sun-yellow diamond road sign with a go arrow; not ready yet, the same sign unlit.
+// A sun-yellow diamond road sign with a go arrow, its shadow on the court; not ready, the same sign unlit.
 static void paint_go_sign(int x, int y, bool pressed, bool ready) {
     if (pressed) y += 1;
-    const int edge[8] = {x, y - 21, x + 21, y, x, y + 21, x - 21, y};
-    const int face[8] = {x, y - 18, x + 18, y, x, y + 18, x - 18, y};
-    const int go[6] = {x - 5, y - 8, x + 8, y, x - 5, y + 8};
+    const int shadow[8] = {x + ds(5), y - ds(38), x + ds(49), y + ds(6), x + ds(5), y + ds(50), x - ds(39), y + ds(6)};
+    const int edge[8] = {x, y - ds(44), x + ds(44), y, x, y + ds(44), x - ds(44), y};
+    const int face[8] = {x, y - ds(38), x + ds(38), y, x, y + ds(38), x - ds(38), y};
+    const int go[6] = {x - ds(10), y - ds(16), x + ds(17), y, x - ds(10), y + ds(16)};
+    poly_shade(shadow, 4);
     poly_fill(edge, 4, ready ? C_INK : C_MAT[M_CURB][1]);
     poly_fill(face, 4, ready ? C_SUN : C_MAT[M_CURB][0]);
     poly_fill(go, 3, ready ? C_INK : C_MAT[M_CURB][1]);
@@ -431,26 +574,24 @@ static void paint_chevrons(int step, bool corals_ball) {
     }
 }
 
-// The Full time page: two big score tiles, a cup for a win.
+// The Full time page: the score on the two teams' big tiles, a cup for a win.
 static void paint_result(int teal, int coral, bool won) {
     char buf[2] = {0, 0};
-    tile(FC_CX - 29, FC_CY - 10, 0, NULL);
-    tile(FC_CX + 29, FC_CY - 10, 2, NULL);
     buf[0] = (char)('0' + teal);
-    T->canvas_text_centered(g.cv, FC_CX - 29, FC_CY - 15, buf, KIT_INK[0], 2, true);
+    tile_box(FC_CX - ds(110), FC_CY - ds(48), FC_CX - ds(14), FC_CY + ds(48), ds(16), 0, buf, &FC_FONT64);
     buf[0] = (char)('0' + coral);
-    T->canvas_text_centered(g.cv, FC_CX + 29, FC_CY - 15, buf, KIT_INK[2], 2, true);
+    tile_box(FC_CX + ds(14), FC_CY - ds(48), FC_CX + ds(110), FC_CY + ds(48), ds(16), 2, buf, &FC_FONT64);
     if (!won) return;
-    const int x = FC_CX, y = FC_CY - 60;   // a cup: handles, bowl, stem, base
-    T->canvas_fill_circle(g.cv, x - 14, y - 4, 6, C_CUP_DARK);
-    T->canvas_fill_circle(g.cv, x + 14, y - 4, 6, C_CUP_DARK);
-    T->canvas_fill_circle(g.cv, x - 14, y - 4, 3, C_MAT[M_ASPHALT][0]);
-    T->canvas_fill_circle(g.cv, x + 14, y - 4, 3, C_MAT[M_ASPHALT][0]);
-    const int bowl[8] = {x - 14, y - 14, x + 14, y - 14, x + 8, y + 4, x - 8, y + 4};
+    const int x = FC_CX, y = FC_CY - ds(112);   // a cup: bowl, handles, stem, base
+    T->canvas_fill_circle(g.cv, x - ds(30), y - ds(8), ds(13), C_CUP_DARK);
+    T->canvas_fill_circle(g.cv, x + ds(30), y - ds(8), ds(13), C_CUP_DARK);
+    T->canvas_fill_circle(g.cv, x - ds(30), y - ds(8), ds(7), C_MAT[M_ASPHALT][0]);
+    T->canvas_fill_circle(g.cv, x + ds(30), y - ds(8), ds(7), C_MAT[M_ASPHALT][0]);
+    const int bowl[8] = {x - ds(30), y - ds(30), x + ds(30), y - ds(30), x + ds(16), y + ds(8), x - ds(16), y + ds(8)};
     poly_fill(bowl, 4, C_CUP);
-    T->canvas_fill_circle(g.cv, x, y + 4, 7, C_CUP);
-    T->canvas_fill_rect(g.cv, x - 2, y + 10, 5, 7, C_CUP_DARK);
-    T->canvas_fill_rect(g.cv, x - 9, y + 16, 19, 5, C_CUP);
+    T->canvas_fill_circle(g.cv, x, y + ds(8), ds(16), C_CUP);
+    round_box(x - ds(5), y + ds(20), x + ds(6), y + ds(34), 0, C_CUP_DARK);
+    round_box(x - ds(20), y + ds(32), x + ds(21), y + ds(42), ds(3), C_CUP);
 }
 
 // ---------------------------------------------------------------- the pages
@@ -502,66 +643,184 @@ static void paint_pitch(void) {
     paint_clock(clock_steps());
 }
 
-// The calibrate page's card over the court: the ring fills while the watch is held still, then the lines
-// and the start pill - the words carry the pose, as on Marble Kick.
-static void paint_card(void) {
-    T->canvas_fill_circle(g.cv, CC, CC, 68, C_MAT[M_CURB][0]);   // the card's border on the court
-    T->canvas_fill_circle(g.cv, CC, CC, 66, C_MAT[M_ASPHALT][1]);
-    const int ring_r = 44;
-    const int dots = (int)(fc_card_ring(&g.card) * 72);
-    for (int i = 0; i < 72; i++) {
-        const float a = -1.5708f + i * 0.0872665f;
-        const int x = CC + (int)lroundf(cosf(a) * ring_r), y = CC + 2 + (int)lroundf(sinf(a) * ring_r);
-        T->canvas_fill_circle(g.cv, x, y, 1, i < dots ? C_SUN : C_MAT[M_CURB][1]);
+// Everything under the card halves each channel (howto::shade); a pixel's index maps to its dimmed twin,
+// made once on first use.
+static bool pal_dim_done[256];
+static uint8_t pal_dim[256];
+
+static uint8_t dim_color(uint8_t i) {
+    if (!pal_dim_done[i]) {
+        const uint32_t c = pal_rgb[i];
+        pal_dim[i] = col(((c >> 16 & 255) / 2) << 16 | ((c >> 8 & 255) / 2) << 8 | (c & 255) / 2);
+        pal_dim_done[i] = true;
     }
-    if (g.card.phase == FC_CARD_HOLD) {
-        T->canvas_text_centered(g.cv, CC, CC - 56, "HOLD IT FLAT", C_WHITE, 1, true);
-        T->canvas_text_centered(g.cv, CC, CC + 52, fc_card_elbows(&g.card) ? "REST YOUR ELBOWS" : "KEEP STILL",
-                                C_MAT[M_CHALK][1], 1, true);
-    } else {
-        T->canvas_text_centered(g.cv, CC, CC - 58, "TIP TO RUN.", C_WHITE, 1, true);
-        T->canvas_text_centered(g.cv, CC, CC + 46, "TAP ANYWHERE: KICK.", C_WHITE, 1, true);
-        const char *go_line = "TIP TO START";
-        const int w = T->text_width(go_line, 1, true) + 14;
-        T->canvas_fill_rect(g.cv, CC - w / 2, CC - 40, w, 15, C_SUN);
-        T->canvas_text_centered(g.cv, CC, CC - 37, go_line, C_INK, 1, true);
+    return pal_dim[i];
+}
+
+static void card_shade(void) {
+    uint8_t *px = T->canvas_pixels(g.cv);
+    for (int i = 0; i < CW * CW; i++) px[i] = dim_color(px[i]);
+}
+
+// One card line, centred on cx with its top at y (os/howto.cpp's cardText, Rubik capitals).
+static void card_text(const char *s, int cx, int top_panel, uint32_t ink, bool big) {
+    char up[40];
+    fc_upper(s, up, (int)sizeof up);
+    const FcFont *f = big ? &FC_FONT36 : &FC_FONT26;
+    fc_label(f, up, cx, ds(top_panel), ink);
+}
+
+// An ellipse turned by deg (clockwise), filled row by row - the card's tray board and its glass.
+static void ellipse_turned(int cx, int cy, int rx, int ry, float deg, uint8_t c) {
+    const float a = deg * 0.017453f, cs = cosf(a), sn = sinf(a);
+    const float A = cs * cs / (rx * rx) + sn * sn / (ry * ry),
+                B = 2 * cs * sn * (1.0f / (rx * rx) - 1.0f / (ry * ry)),
+                C = sn * sn / (rx * rx) + cs * cs / (ry * ry);
+    const int h = rx > ry ? rx : ry;
+    for (int y = -h; y <= h; y++) {   // A x^2 + B x y + C y^2 <= 1, solved for x on each row
+        const float b = B * y, d = b * b - 4 * A * (C * y * y - 1);
+        if (d < 0) continue;
+        const float r = sqrtf(d);
+        int x0 = cx + (int)floorf((-b - r) / (2 * A)), x1 = cx + (int)ceilf((-b + r) / (2 * A)) + 1;
+        if (x0 < 0) x0 = 0;
+        if (x1 > CW) x1 = CW;
+        if (cy + y >= 0 && cy + y < CW && x1 > x0) T->canvas_fill_rect(g.cv, x0, cy + y, x1 - x0, 1, c);
     }
 }
 
-// The banner: the platform's own panel, in the plate colour the original would have used.
-static void banner(const char *top, const char *mid, uint8_t panel, uint8_t ink) {
-    const tat_banner_t b = {
-        .top = top, .mid = mid, .bottom = NULL,
-        .top_color = ink, .mid_color = ink, .bottom_color = ink,
-        .panel = panel, .border = C_INK,
-        .top_scale = 2, .bars = false,
-    };
-    T->canvas_banner(g.cv, CC, CC - 14, 150, &b);
+// The board and hands in the card's TRAY pose, turned by deg (the lines' state rocks it to show the move).
+static void card_picture(int cy, float deg) {
+    ellipse_turned(FC_CX, cy, ds(74), ds(28), deg, C_MAT[M_ASPHALT][1]);       // the board
+    ellipse_turned(FC_CX, cy - 1, ds(62), ds(20), deg, C_MAT[M_ASPHALT][0]);   // its glass
+    const float a = deg * 0.017453f, cs = cosf(a), sn = sinf(a);
+    const int w = ds(30), h = ds(40);
+    round_box(FC_CX - (int)(cs * ds(77)) - w / 2, cy + ds(22) - (int)(sn * ds(77)) - h / 2,
+              FC_CX - (int)(cs * ds(77)) + w / 2, cy + ds(22) - (int)(sn * ds(77)) + h / 2, w / 2, C_SKIN);
+    round_box(FC_CX + (int)(cs * ds(77)) - w / 2, cy + ds(22) + (int)(sn * ds(77)) - h / 2,
+              FC_CX + (int)(cs * ds(77)) + w / 2, cy + ds(22) + (int)(sn * ds(77)) + h / 2, w / 2, C_SKIN);
+}
+
+// The how-to card over the shaded court (os/howto.cpp's draw, the TRAY pose): the ring fills while the watch
+// is held still, then the two lines and the start pill. The card's Look, in the court's own colors.
+static void paint_card(void) {
+    card_shade();
+    const uint8_t accent = C_SUN, track = C_MAT[M_CURB][1];
+    const bool show = g.card.phase != FC_CARD_HOLD;
+    if (!show) {   // the ring round the picture: 72 dots, filling clockwise from the top
+        const int ring_r = ds(104), dot_r = ds(8) > 0 ? ds(8) : 1;
+        const int dots = (int)(fc_card_ring(&g.card) * 72 + 0.5f);
+        for (int i = 0; i < 72; i++) {
+            const float a = -1.5708f + i * 6.2832f / 72;
+            T->canvas_fill_circle(g.cv, FC_CX + (int)(cosf(a) * ring_r), ds(178) + (int)(sinf(a) * ring_r),
+                                  dot_r, i < dots ? accent : track);
+        }
+    }
+    const float rock =
+        show ? 14.0f * sinf((float)(g.card.shown_ms / 60 * 60) * 6.2832f / 1600) : 0;   // in steps, as keyed
+    card_picture(show ? ds(168) : ds(178), rock);
+    if (!show) {
+        card_text("Hold it flat", FC_CX, 306, C_WHITE_RGB, true);
+        card_text(fc_card_elbows(&g.card) ? "Rest your elbows" : "Keep still", FC_CX, 352, FC_SUN_RGB, false);
+    } else {
+        card_text("Tip to run.", FC_CX, 276, C_WHITE_RGB, false);
+        card_text("Tap anywhere: kick.", FC_CX, 318, C_WHITE_RGB, false);
+        round_box(FC_CX - ds(144), ds(372), FC_CX + ds(144), ds(428), ds(28), accent);
+        card_text("Tip to start", FC_CX, 387, FC_INK_RGB, false);
+    }
+}
+
+// A street-name plate under the big words (render.cpp's banner and plateAt): its shadow on the court, a
+// white rim round its face, the word in Rubik and its `sub` under it. `top` is the word's ink top, panel px.
+static void paint_banner(const char *s, int top, const char *sub, int plate) {
+    const uint32_t FACE[3] = {FC_SIGN_FACE_RGB, KIT_RGB[0][0], KIT_RGB[2][0]};
+    const uint32_t INK[3] = {FC_SUN_RGB, KIT_RGB[0][2], KIT_RGB[2][2]};
+    const FcFont *const BIG[3] = {&FC_FONT64, &FC_FONT64, &FC_FONT36};
+    const FcFont *f = BIG[plate];
+    char w[8] = {0};
+    int n = 0;
+    for (; s[n] && n < 7; n++) w[n] = s[n] >= 'a' && s[n] <= 'z' ? (char)(s[n] - 32) : s[n];
+    if (!n) return;
+    const bool bang = n > 1 && w[n - 1] == '!';
+    if (bang) w[--n] = 0;
+    const FcGlyph *last = fc_glyph(f, w[n - 1]), *bang_gl = fc_glyph(f, '!'), *d = fc_glyph(f, '0');
+    const int word_w = fc_width(f, w), ink_end = word_w - ((last->adv_w16 + 8) >> 4) + last->ofs_x + last->box_w;
+    const int width = bang ? ink_end + ds(7) + bang_gl->box_w : word_w, x = FC_CX - width / 2;
+    const int ink_top = ds(top) + f->line_height - f->baseline - d->ofs_y - d->box_h;
+    const FcGlyph *sd = fc_glyph(&FC_FONT36, '0');
+    const int sub_w = sub ? fc_width(&FC_FONT36, sub) : 0, sub_top = ink_top + d->box_h + ds(12);
+    const int half = (sub_w > width ? sub_w : width) / 2 + ds(18);
+    const int bx0 = FC_CX - half, bx1 = FC_CX + half, by0 = ink_top - ds(13),
+              by1 = (sub ? sub_top + sd->box_h : ink_top + d->box_h) + ds(13);
+    // the plate's shadow: the same round box, 6 right and 7 down
+    const int r = ds(16);
+    for (int y = by0 + ds(7); y < by1 + ds(7); y++) {
+        const int a = abs(y - (by0 + by1) / 2 - ds(7)), hh = (by1 - by0) / 2;
+        int in = 0;
+        if (a > hh - r) {
+            const int k = a - (hh - r);
+            in = r - isqrt(r * r - k * k);
+        }
+        shade(y, bx0 + ds(6) + in, bx1 + ds(6) - in);
+    }
+    round_box(bx0, by0, bx1, by1, r, C_WHITE);
+    round_box(bx0 + ds(5), by0 + ds(5), bx1 - ds(5), by1 - ds(5), r - ds(5), col(FACE[plate]));
+    fc_text(f, w, x, ds(top), INK[plate]);
+    if (bang) fc_text(f, "!", x + ink_end + ds(7) - bang_gl->ofs_x, ds(top), INK[plate]);
+    if (sub) {
+        char up2[24];
+        fc_upper(sub, up2, (int)sizeof up2);
+        fc_text(&FC_FONT36, up2, FC_CX - sub_w / 2,
+                sub_top - (FC_FONT36.line_height - FC_FONT36.baseline - sd->ofs_y - sd->box_h), INK[plate]);
+    }
+}
+
+// A chalk arrow on the court, its tip at (x, tip), pointing up the court: the way to coral's goal.
+static void paint_up_arrow(int x, int tip) {
+    const int head[6] = {x, tip, x + ds(30), tip + ds(32), x - ds(30), tip + ds(32)},
+              shaft[8] = {x - ds(10), tip + ds(31), x + ds(10), tip + ds(31), x + ds(10), tip + ds(76),
+                          x - ds(10), tip + ds(76)};
+    const int head_shadow[6] = {x + ds(6), tip + ds(7), x + ds(36), tip + ds(39), x - ds(24), tip + ds(39)},
+              shaft_shadow[8] = {x - ds(4), tip + ds(38), x + ds(16), tip + ds(38), x + ds(16), tip + ds(83),
+                                 x - ds(4), tip + ds(83)};
+    poly_shade(head_shadow, 3);
+    poly_shade(shaft_shadow, 4);
+    poly_fill(head, 3, C_MAT[M_CHALK][0]);
+    poly_fill(shaft, 4, C_MAT[M_CHALK][0]);
+}
+
+// On its own dark strip: the centre circle's chalk runs under it (render.cpp's hint).
+static void paint_hint(const char *s) {
+    char up[24];
+    fc_upper(s, up, (int)sizeof up);
+    const int half = fc_width(&FC_FONT26, up) / 2 + ds(12);
+    const int top = FC_CY + ds(54), bottom = top + ds(34);
+    round_box(FC_CX - half, top, FC_CX + half, bottom, ds(10), C_SIGN_FACE);
+    fc_label(&FC_FONT26, up, FC_CX, fc_mid(&FC_FONT26, (top + bottom) / 2), FC_SUN_RGB);
 }
 
 static void paint_goal_page(void) {
     paint_pitch();
-    const int blink = (g.ms - g.page_ms) / 250 % 2;
-    if (g.match.ownGoal) banner("OOPS!", "OTHER WAY", C_MAT[M_TEAL_POST][0], C_WHITE);
-    else if (g.match.scored == FC_CORAL) banner("THEY SCORED", NULL, C_MAT[M_CORAL_POST][0], C_WHITE);
-    else banner("GOAL!", NULL, C_MAT[M_TEAL_POST][0], C_WHITE);
-    (void)blink;   // the score tiles' blink is the pitch's job on a repaint; the banner carries the news here
+    const int hide = (g.ms - g.page_ms) / 250 % 2 ? g.match.scored : -1;   // the changed digit blinks
+    paint_scoreboard(g.match.score[FC_TEAL], g.match.score[FC_CORAL], hide);
+    if (g.match.ownGoal) {
+        paint_up_arrow(FC_CX, ds(78));
+        paint_banner("OOPS!", 160, "OTHER WAY", 0);
+    } else if (g.match.scored == FC_CORAL) {
+        paint_banner("THEY SCORED", 160, "SCORED", 2);
+    } else {
+        paint_banner("GOAL!", 160, NULL, 1);
+    }
 }
 
 static void paint_fulltime(void) {
     paint_court();
     paint_result(g.match.score[FC_TEAL], g.match.score[FC_CORAL], g.match.score[FC_TEAL] > g.match.score[FC_CORAL]);
-    if (g.match.teach && g.match.score[FC_TEAL] < g.match.score[FC_CORAL]) {
-        const char *s = "TAP TO KICK";
-        const int w = T->text_width(s, 1, true) + 14;
-        T->canvas_fill_rect(g.cv, CC - w / 2, CC + 26, w, 15, C_SIGN_FACE);
-        T->canvas_text_centered(g.cv, CC, CC + 29, s, C_SUN, 1, true);
-    }
+    if (g.match.teach && g.match.score[FC_TEAL] < g.match.score[FC_CORAL]) paint_hint("TAP TO KICK");
     const bool ready = g.ms - g.page_ms >= FC_FT_READY_MS;
     const tat_input_t *in = T->input();
     const bool lit = ready && (int32_t)(g.press_ms - g.page_ms) >= (int32_t)FC_FT_READY_MS;
-    const int dxg = in->touch.x / SCALE - CC, dyg = in->touch.y / SCALE - (CC + 56);
-    paint_go_sign(CC, CC + 56, lit && in->touch.down && abs(dxg) + abs(dyg) <= 17, ready);
+    const int dxg = in->touch.x / SCALE - FC_CX, dyg = in->touch.y / SCALE - ds(376);
+    paint_go_sign(FC_CX, ds(376), lit && in->touch.down && dxg * dxg + dyg * dyg <= ds(42) * ds(42), ready);
 }
 
 static void draw_page(void) {
@@ -577,7 +836,7 @@ static void draw_page(void) {
     case SC_KICKOFF: {
         paint_pitch();
         char buf[2] = {(char)('0' + countdown()), 0};
-        banner(buf, NULL, C_SIGN_FACE, C_SUN);
+        paint_banner(buf, 374, NULL, 0);   // the count below the chevrons, on the street-name plate
         break;
     }
     case SC_MATCH: paint_pitch(); break;
@@ -706,6 +965,7 @@ static void update_match(float dt) {
     tilt = g.tilt;
     const tat_input_t *in = T->input();
     tap = g.tap_pending;
+    (void)in;   // the press is the tap_pending flag mk_update set
 #endif
     float frame_ms = dt * 1000;
     if (frame_ms > FC_MAX_FRAME_MS) frame_ms = FC_MAX_FRAME_MS;
@@ -856,29 +1116,30 @@ static void mk_begin(const tat_api_t *api) {
             const uint32_t c = k ? ((MAT_RGB[i] >> 16 & 255) * 62 / 100) << 16 | ((MAT_RGB[i] >> 8 & 255) * 62 / 100) << 8 |
                                         (MAT_RGB[i] & 255) * 62 / 100
                                  : MAT_RGB[i];
-            C_MAT[i][k] = T->canvas_color(g.cv, T->rgb((c >> 16) & 255, (c >> 8) & 255, c & 255));
+            C_MAT[i][k] = col(c);
         }
-    C_SUN = T->canvas_color(g.cv, T->rgb(0xFF, 0xD2, 0x3F));
-    C_SUN_EDGE = T->canvas_color(g.cv, T->rgb(0x9C, 0x74, 0x12));
-    C_INK = T->canvas_color(g.cv, T->rgb(0x2A, 0x1A, 0x18));
-    C_WHITE = T->canvas_color(g.cv, T->rgb(255, 255, 255));
+    C_SUN = col((0xFF) * 65536 + (0xD2) * 256 + (0x3F));
+    C_SUN_EDGE = col((0x9C) * 65536 + (0x74) * 256 + (0x12));
+    C_INK = col((0x2A) * 65536 + (0x1A) * 256 + (0x18));
+    C_WHITE = col((255) * 65536 + (255) * 256 + (255));
     for (int i = 0; i < 4; i++) {
-        KIT_SHIRT[i] = T->canvas_color(g.cv, T->rgb((KIT_RGB[i][0] >> 16) & 255, (KIT_RGB[i][0] >> 8) & 255, KIT_RGB[i][0] & 255));
-        KIT_EDGE[i] = T->canvas_color(g.cv, T->rgb((KIT_RGB[i][1] >> 16) & 255, (KIT_RGB[i][1] >> 8) & 255, KIT_RGB[i][1] & 255));
-        KIT_INK[i] = T->canvas_color(g.cv, T->rgb((KIT_RGB[i][2] >> 16) & 255, (KIT_RGB[i][2] >> 8) & 255, KIT_RGB[i][2] & 255));
+        KIT_SHIRT[i] = col(KIT_RGB[i][0]);
+        KIT_EDGE[i] = col(KIT_RGB[i][1]);
+        KIT_INK[i] = col(KIT_RGB[i][2]);
     }
-    C_HAIR[0] = T->canvas_color(g.cv, T->rgb(0x3B, 0x2A, 0x20));
-    C_HAIR[1] = T->canvas_color(g.cv, T->rgb(0x1C, 0x18, 0x16));
-    C_HAIR[2] = T->canvas_color(g.cv, T->rgb(0xD9, 0xA6, 0x50));
-    C_HAIR[3] = T->canvas_color(g.cv, T->rgb(0x7E, 0x3F, 0x1F));
-    C_HEAD_EDGE = T->canvas_color(g.cv, T->rgb(0x14, 0x10, 0x0E));
-    C_GLOVE = T->canvas_color(g.cv, T->rgb(0xF4, 0xF1, 0xE8));
-    C_BALL_WHITE = T->canvas_color(g.cv, T->rgb(0xFB, 0xFB, 0xF7));
-    C_BALL_EDGE = T->canvas_color(g.cv, T->rgb(0x3C, 0x3C, 0x38));
-    C_BALL_PATCH = T->canvas_color(g.cv, T->rgb(0x2B, 0x2B, 0x28));
-    C_SIGN_FACE = T->canvas_color(g.cv, T->rgb(0x2C, 0x4A, 0x5E));
-    C_CUP = T->canvas_color(g.cv, T->rgb(0xF2, 0xB6, 0x32));
-    C_CUP_DARK = T->canvas_color(g.cv, T->rgb(0x9E, 0x6E, 0x0E));
+    C_HAIR[0] = col((0x3B) * 65536 + (0x2A) * 256 + (0x20));
+    C_HAIR[1] = col((0x1C) * 65536 + (0x18) * 256 + (0x16));
+    C_HAIR[2] = col((0xD9) * 65536 + (0xA6) * 256 + (0x50));
+    C_HAIR[3] = col((0x7E) * 65536 + (0x3F) * 256 + (0x1F));
+    C_HEAD_EDGE = col((0x14) * 65536 + (0x10) * 256 + (0x0E));
+    C_GLOVE = col((0xF4) * 65536 + (0xF1) * 256 + (0xE8));
+    C_BALL_WHITE = col((0xFB) * 65536 + (0xFB) * 256 + (0xF7));
+    C_BALL_EDGE = col((0x3C) * 65536 + (0x3C) * 256 + (0x38));
+    C_BALL_PATCH = col((0x2B) * 65536 + (0x2B) * 256 + (0x28));
+    C_SIGN_FACE = col((0x2C) * 65536 + (0x4A) * 256 + (0x5E));
+    C_CUP = col((0xF2) * 65536 + (0xB6) * 256 + (0x32));
+    C_CUP_DARK = col((0x9E) * 65536 + (0x6E) * 256 + (0x0E));
+    C_SKIN = col((0xE8) * 65536 + (0xB4) * 256 + (0x8A));   // the card's hands
 
     T->save_get("wins", &g.save_wins, 100000);
     T->save_get("level", &g.save_level, FC_LEVELS);

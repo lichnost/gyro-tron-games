@@ -26,15 +26,20 @@ on Porthole, so the tilt rotation in `calib.c` aims at the other pole.
 
 ## What the platform changed
 
-- **The drawing** scales the 480-px glass onto the round 233×233 canvas (`FC_K`, 0.48):
-  the sunny street court computed row by row (sandstone in a running bond, the curb,
-  the chalk, the diamond nets in the two teams' colours), the low sun's long shadows,
-  the players from above with their numbers and keeper gloves, the sun-yellow ring on
-  the kid's player, the scoreboard and the chalk clock. Everything is canvas
-  primitives - the original's Rubik Mono One becomes the platform's font.
+- **The drawing** scales the 480-px glass onto the round 233×233 canvas (`FC_K`, 0.48)
+  and is the original's `render.cpp`, ported element for element: the sunny street
+  court computed row by row (sandstone in a running bond, the curb, the chalk, the
+  diamond nets in the two teams' colours), the low sun's long shadows, the players from
+  above with keeper gloves and the sun-yellow ring on the kid, the scoreboard tiles and
+  the chalk clock. The original's Rubik Mono One ships as generated glyph bitmaps
+  (`fonts.h`, made by `tools/make_fonts.py` from `fonts/RubikMonoOne-Regular.ttf`,
+  OFL) at the canvas's scale, blended over what is under them like the original's
+  os/font.cpp - shirt numbers, the scoreboard, the street-name plates under GOAL! /
+  THEY SCORED / OOPS! and the kickoff's count, the TAP TO KICK hint strip, the Full
+  time tiles and the how-to card's words.
 - **The shell**: Porthole's leave sign becomes the console pause menu (swipe left:
-  sound, new match, the score). The Full time page's diamond go sign stays; the GOAL!
-  / THEY SCORED / OOPS! plates become the console's banner in the teams' colours.
+  sound, new match, the score). The Full time page's diamond go sign stays, its shadow
+  with it, as do the chalk chevrons and the own goal's chalk arrow.
 - **The seed** of a match is the time the game opened plus the match number (the
   original used the same), so the emulator replays matches deterministically.
 

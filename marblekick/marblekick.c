@@ -79,11 +79,23 @@ static uint8_t C_MAT[11][2];
 static uint8_t C_BRASS, C_BRASS_DARK, C_BRASS_HI, C_RAIL_SIDE, C_STAR_RING;
 static uint8_t C_PEG, C_PEG_HI, C_PEG_DARK, C_SHINE, C_BALL, C_PENT, C_WHITE, C_HOLE_DARK, C_HOLE_DEEP;
 static uint8_t C_SUNK_EDGE[3], C_SUNK_BODY[3];
-static uint8_t C_FACE, C_SIDE, C_INK[3], C_TEXT, C_DIM, C_CARD_BG, C_PILL_INK;
+static uint8_t C_FACE, C_SIDE, C_INK[3], C_TEXT, C_DIM, C_CARD_BG, C_SKIN;
 static const uint32_t MAT_RGB[11] = {0x3E2615, 0x5A3A22, 0xE3BD83, 0xC99E62, 0xB8915C,
                                      0x2F7D4F, 0x3A8E5C, 0xEFE7D2, 0x1C2E22, 0x8FA08E, 0x7DB88E};
 
 // ---------------------------------------------------------------- small helpers
+
+// Palette bookkeeping: every colour the game makes is remembered, so the how-to card's shade (which halves
+// each channel of everything under it) can find the dimmed palette entry of any pixel's index.
+static uint32_t pal_rgb[256];
+static bool pal_dim_done[256];
+static uint8_t pal_dim[256];
+
+static uint8_t col(uint32_t rgb) {
+    const uint8_t i = T->canvas_color(g.cv, T->rgb((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255));
+    pal_rgb[i] = rgb;
+    return i;
+}
 
 static int ds(float v) { return (int)lroundf(v * MK_K); }      // a panel-px distance on the canvas
 static int sx(float x) { return CC - (int)lroundf(x * MK_K); } // the level's x and y on the screen
@@ -138,6 +150,27 @@ static void poly_fill(const int *pts, int n, uint8_t col) {
             xs[j + 1] = key;
         }
         for (int k = 0; k + 1 < nx; k += 2) T->canvas_fill_rect(g.cv, xs[k], y, xs[k + 1] - xs[k] + 1, 1, col);
+    }
+}
+
+// A filled rectangle with rounded corners (canvas::roundBox): the blocks, the card's pill and the card's
+// hand grips are round boxes in the original.
+static void round_box(int x0, int y0, int x1, int y1, int r, uint8_t col) {
+    if (r > (x1 - x0) / 2) r = (x1 - x0) / 2;
+    if (r > (y1 - y0) / 2) r = (y1 - y0) / 2;
+    const int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = (y1 - y0) / 2, hw = (x1 - x0) / 2;
+    for (int y = y0; y < y1; y++) {
+        const int a = abs(y - cy);
+        int half;
+        if (a <= hh - r) half = hw;
+        else {
+            const int k = a - (hh - r);
+            half = hw - r + isqrt(r * r - k * k);
+        }
+        int l = cx - half, rr = cx + half;
+        if (l < 0) l = 0;
+        if (rr > CW) rr = CW;
+        if (rr > l) T->canvas_fill_rect(g.cv, l, y, rr - l, 1, col);
     }
 }
 
@@ -343,11 +376,39 @@ static void paint_rail(const MkRail *r, int layer) {
     bar_rows(&b, bar_paint);
 }
 
+// ---------------------------------------------------------------- wooden letter blocks
+
+// 5x7 glyphs for the letter blocks, a row per byte, bit 4 the leftmost column - the original's table.
+static const struct { char c; uint8_t rows[7]; } GLYPHS[] = {
+    {' ', {0, 0, 0, 0, 0, 0, 0}},   // blank: what any other character draws
+    {'0', {14, 17, 19, 21, 25, 17, 14}}, {'1', {4, 12, 4, 4, 4, 4, 14}},  {'2', {14, 17, 1, 2, 4, 8, 31}},
+    {'3', {30, 1, 1, 14, 1, 1, 30}},     {'4', {2, 6, 10, 18, 31, 2, 2}}, {'5', {31, 16, 30, 1, 1, 17, 14}},
+    {'6', {6, 8, 16, 30, 17, 17, 14}},   {'7', {31, 1, 2, 4, 8, 8, 8}},   {'8', {14, 17, 17, 14, 17, 17, 14}},
+    {'9', {14, 17, 17, 15, 1, 2, 12}},   {'G', {14, 17, 16, 23, 17, 17, 15}}, {'O', {14, 17, 17, 17, 17, 17, 14}},
+    {'A', {14, 17, 17, 31, 17, 17, 17}}, {'L', {16, 16, 16, 16, 16, 16, 31}}, {'!', {4, 4, 4, 4, 4, 0, 4}},
+    // the how-to card's words
+    {'B', {30, 17, 17, 30, 17, 17, 30}}, {'D', {30, 17, 17, 17, 17, 17, 30}}, {'E', {31, 16, 16, 30, 16, 16, 31}},
+    {'F', {31, 16, 16, 30, 16, 16, 16}}, {'H', {17, 17, 17, 31, 17, 17, 17}}, {'I', {14, 4, 4, 4, 4, 4, 14}},
+    {'K', {17, 18, 20, 24, 20, 18, 17}}, {'N', {17, 17, 25, 21, 19, 17, 17}}, {'P', {30, 17, 17, 30, 16, 16, 16}},
+    {'R', {30, 17, 17, 30, 20, 18, 17}}, {'S', {15, 16, 16, 14, 1, 1, 30}},   {'T', {31, 4, 4, 4, 4, 4, 4}},
+    {'U', {17, 17, 17, 17, 17, 17, 14}}, {'W', {17, 17, 17, 21, 21, 21, 10}}, {'Y', {17, 17, 10, 4, 4, 4, 4}},
+    {',', {0, 0, 0, 0, 12, 4, 8}},       {'.', {0, 0, 0, 0, 0, 12, 12}},
+};
+
+static void glyph_cells(char ch, int x, int y, int s, uint8_t c) {
+    const uint8_t *rows = GLYPHS[0].rows;
+    for (unsigned i = 0; i < sizeof GLYPHS / sizeof GLYPHS[0]; i++)
+        if (GLYPHS[i].c == ch) rows = GLYPHS[i].rows;
+    for (int r = 0; r < 7; r++)
+        for (int k = 0; k < 5; k++)
+            if (rows[r] >> (4 - k) & 1) T->canvas_fill_rect(g.cv, x + k * s, y + r * s, s, s, c);
+}
+
 // ---------------------------------------------------------------- the things on the pitch
 
 static void paint_hole(int x, int y, int r) {
     // a dark pocket in the felt with a turned maple lip
-    T->canvas_fill_circle(g.cv, x, y, r + 2, C_MAT[M_LIP][0]);
+    T->canvas_fill_circle(g.cv, x, y, r + 2, C_MAT[M_LIP][0]);   // the original's r+3 lip, at half scale
     T->canvas_fill_circle(g.cv, x, y, r, C_HOLE_DARK);
     T->canvas_fill_circle(g.cv, x + 1, y + 1, r - 3, C_HOLE_DEEP);
 }
@@ -384,8 +445,8 @@ static void paint_star(int x, int y, int r, bool lit) {
 
 static void paint_peg(int x, int y, int r) {
     T->canvas_fill_circle(g.cv, x, y, r, C_PEG_DARK);
-    T->canvas_fill_circle(g.cv, x - 1, y - 1, r - 1, C_PEG);
-    T->canvas_fill_circle(g.cv, x - r / 4 - 1, y - r / 4 - 1, r / 2, C_PEG_HI);
+    T->canvas_fill_circle(g.cv, x - 1, y - 1, r - 1, C_PEG);   // the original's r-3 body, at half scale
+    T->canvas_fill_circle(g.cv, x - r / 4, y - r / 4, r / 2, C_PEG_HI);
     T->canvas_fill_circle(g.cv, x - r * 2 / 5, y - r * 2 / 5, r / 7 + 1, C_SHINE);
 }
 
@@ -394,7 +455,7 @@ static void paint_keeper(int x, int y) {
     T->canvas_fill_circle(g.cv, x, y, ds(18), C_BRASS_DARK);
     T->canvas_fill_circle(g.cv, x - 1, y - 1, ds(16), C_PEG);
     T->canvas_fill_circle(g.cv, x - 1, y - 1, ds(11), C_BRASS);
-    T->canvas_fill_circle(g.cv, x - 2, y - 2, 2, C_BRASS_HI);
+    T->canvas_fill_circle(g.cv, x - 2, y - 2, 1, C_BRASS_HI);
 }
 
 static void paint_post(int x, int y) {
@@ -406,7 +467,7 @@ static void paint_post(int x, int y) {
 static void paint_ball(int x, int y, int r, int dark) {
     // the cream ball with its dark pentagon; dark 1-2: sinking into a hole
     T->canvas_fill_circle(g.cv, x, y, r, C_SUNK_EDGE[dark]);
-    T->canvas_fill_circle(g.cv, x - 1, y - 1, r - 1, C_SUNK_BODY[dark]);
+    T->canvas_fill_circle(g.cv, x - 1, y - 1, r - 1, C_SUNK_BODY[dark]);   // the original's r-2, at half scale
     int p[10];
     for (int i = 0; i < 5; i++) {   // the dark pentagon, point up
         const float a = -1.5708f + i * 1.2566f;
@@ -424,20 +485,23 @@ static void paint_knob(int x, int y) {
     T->canvas_fill_circle(g.cv, x - 6, y - 6, 2, C_BRASS_HI);
 }
 
-static void paint_coin(int x, int y, int number, int r) {
-    // a level's number, carved in a brass coin
+static void paint_coin(int x, int y, int number, int r_panel) {
+    // a level's number, carved in a brass coin - the original's 5x7 digits, cell by radius (render.cpp's coin)
+    const int r = ds((float)r_panel);
     T->canvas_fill_circle(g.cv, x, y, r, C_BRASS_DARK);
     T->canvas_fill_circle(g.cv, x - 1, y - 1, r - 1, C_BRASS);
-    char buf[4];
-    snprintf(buf, sizeof(buf), "%d", number);
-    T->canvas_text_centered(g.cv, x, y - 4, buf, C_INK[0], 1, true);
+    const int digits = number >= 10 ? 2 : 1, cell_panel = (r_panel >= 30 ? 5 : 4) - (digits - 1),
+              cell = ds((float)cell_panel) > 0 ? ds((float)cell_panel) : 1,
+              w = digits * 5 * cell + (digits - 1) * cell;
+    if (digits == 2) glyph_cells((char)('0' + number / 10 % 10), x - w / 2, y - 7 * cell / 2, cell, C_INK[0]);
+    glyph_cells((char)('0' + number % 10), x + w / 2 - 5 * cell, y - 7 * cell / 2, cell, C_INK[0]);
 }
 
 static void paint_play_button(int x, int y, bool pressed) {
     // a red lacquer button with a cream arrow
-    if (pressed) y += 2;
-    T->canvas_fill_circle(g.cv, x, y, 18, C_PEG_DARK);
-    T->canvas_fill_circle(g.cv, x - 1, y - 1, 17, C_PEG);
+    if (pressed) y += 1;
+    T->canvas_fill_circle(g.cv, x, y, 19, C_PEG_DARK);
+    T->canvas_fill_circle(g.cv, x - 1, y - 1, 18, C_PEG);
     T->canvas_fill_circle(g.cv, x - 6, y - 7, 4, C_PEG_HI);
     const int arrow[6] = {x - 5, y - 9, x + 10, y, x - 5, y + 9};
     poly_fill(arrow, 3, C_BALL);
@@ -461,26 +525,7 @@ static void paint_flag(int x, int y, float angle, int dir) {
     paint_post(x, y);
 }
 
-// ---------------------------------------------------------------- wooden letter blocks
-
-// 5x7 glyphs for the letter blocks, a row per byte, bit 4 the leftmost column - the original's table.
-static const struct { char c; uint8_t rows[7]; } GLYPHS[] = {
-    {' ', {0, 0, 0, 0, 0, 0, 0}},   // blank: what any other character draws
-    {'0', {14, 17, 19, 21, 25, 17, 14}}, {'1', {4, 12, 4, 4, 4, 4, 14}},  {'2', {14, 17, 1, 2, 4, 8, 31}},
-    {'3', {30, 1, 1, 14, 1, 1, 30}},     {'4', {2, 6, 10, 18, 31, 2, 2}}, {'5', {31, 16, 30, 1, 1, 17, 14}},
-    {'6', {6, 8, 16, 30, 17, 17, 14}},   {'7', {31, 1, 2, 4, 8, 8, 8}},   {'8', {14, 17, 17, 14, 17, 17, 14}},
-    {'9', {14, 17, 17, 15, 1, 2, 12}},   {'G', {14, 17, 16, 23, 17, 17, 15}}, {'O', {14, 17, 17, 17, 17, 17, 14}},
-    {'A', {14, 17, 17, 31, 17, 17, 17}}, {'L', {16, 16, 16, 16, 16, 16, 31}}, {'!', {4, 4, 4, 4, 4, 0, 4}},
-};
-
-static void glyph_cells(char ch, int x, int y, int s, uint8_t c) {
-    const uint8_t *rows = GLYPHS[0].rows;
-    for (unsigned i = 0; i < sizeof GLYPHS / sizeof GLYPHS[0]; i++)
-        if (GLYPHS[i].c == ch) rows = GLYPHS[i].rows;
-    for (int r = 0; r < 7; r++)
-        for (int k = 0; k < 5; k++)
-            if (rows[r] >> (4 - k) & 1) T->canvas_fill_rect(g.cv, x + k * s, y + r * s, s, s, c);
-}
+// ---------------------------------------------------------------- the things on the pitch (words)
 
 static void paint_blocks(const char *s, int x, int y, int cell) {
     int n = 0;
@@ -488,8 +533,8 @@ static void paint_blocks(const char *s, int x, int y, int cell) {
     const int w = 5 * cell + 2 * cell, gap = cell;
     int bx = x - (n * w + (n - 1) * gap) / 2;
     for (int i = 0; i < n; i++, bx += w + gap) {
-        T->canvas_fill_rect(g.cv, bx, y + cell, w, 9 * cell, C_SIDE);   // the block's side, below its face
-        T->canvas_fill_rect(g.cv, bx, y, w, 9 * cell, C_FACE);
+        round_box(bx, y + cell, bx + w, y + 10 * cell, cell * 2, C_SIDE);   // the block's side, below its face
+        round_box(bx, y, bx + w, y + 9 * cell, cell * 2, C_FACE);
         glyph_cells(s[i], bx + cell, y + cell, cell, C_INK[i % 3]);
     }
 }
@@ -513,12 +558,12 @@ static void paint_confetti(uint32_t ms) {
 
 // ---------------------------------------------------------------- touches and presses
 
-// The Done page's coins, three rows of four, each with its best stars under it, and the button that starts
-// the climb over.
-static const int COIN_X[4] = {71, 101, 131, 161}, COIN_Y[3] = {58, 86, 114};
+// The Done page's coins, three rows of four at the original's grid (its physical px times MK_K), each with
+// its best stars under it, and the button that starts the climb over.
+static const int COIN_X[4] = {60, 98, 135, 173}, COIN_Y[3] = {61, 99, 137};
 #define COIN_R 13
 #define GO_X (CC)
-#define GO_Y 164
+#define GO_Y 176
 #define GO_R 18
 
 static int pressed_coin(const tat_input_t *in) {
@@ -618,30 +663,95 @@ static void paint_flags(void) {
     }
 }
 
-// The Calibrate page's card over the tray: the ring fills while the watch is held still, then the lines and
-// the start pill. The ring, the words and the pill are the whole of it - the original's hands-and-board
-// picture has no room on the watch, and the words carry the pose.
-static void paint_card(void) {
-    T->canvas_fill_circle(g.cv, CC, CC, 68, C_MAT[M_WALNUT][0]);   // the card's wooden border on the felt
-    T->canvas_fill_circle(g.cv, CC, CC, 66, C_CARD_BG);
-    const int ring_r = 44;
-    const int dots = (int)(mk_card_ring(&g.card) * 72);
-    for (int i = 0; i < 72; i++) {
-        const float a = -1.5708f + i * 0.0872665f;   // 5 degrees a dot, from the top, clockwise
-        const int x = CC + (int)lroundf(cosf(a) * ring_r), y = CC + 2 + (int)lroundf(sinf(a) * ring_r);
-        T->canvas_fill_circle(g.cv, x, y, 1, i < dots ? C_BRASS : C_MAT[M_WALNUT_EDGE][0]);
+// ---------------------------------------------------------------- the how-to card (os/howto.cpp ported)
+
+// Everything under the card halves each channel (howto::shade): every pixel's palette index maps to its
+// dimmed twin, made once on first use.
+static uint8_t dim_color(uint8_t i) {
+    if (!pal_dim_done[i]) {
+        const uint32_t c = pal_rgb[i];
+        pal_dim[i] = col(((c >> 16 & 255) / 2) << 16 | ((c >> 8 & 255) / 2) << 8 | (c & 255) / 2);
+        pal_dim_done[i] = true;
     }
+    return pal_dim[i];
+}
+
+static void card_shade(void) {
+    uint8_t *px = T->canvas_pixels(g.cv);
+    const int n = CW * CW;
+    for (int i = 0; i < n; i++) px[i] = dim_color(px[i]);
+}
+
+// One card line, centred on cx with its top at y: the 5x7 glyphs, big at cell 2 and small at cell 1 (the
+// original's 4 and 3, at half scale).
+static void card_text(const char *s, int cx, int top, uint8_t c, bool big) {
+    const int cell = big ? 2 : 1, n = (int)strlen(s), w = n * 6 * cell - cell;
+    int x = cx - w / 2;
+    for (int i = 0; i < n; i++, x += 6 * cell) {
+        char ch = s[i];
+        if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);   // the font has capitals only
+        glyph_cells(ch, x, top, cell, c);
+    }
+}
+
+// An ellipse turned by deg (clockwise), filled row by row - the card's tray board and its glass.
+static void ellipse_turned(int cx, int cy, int rx, int ry, float deg, uint8_t c) {
+    const float a = deg * 0.017453f, cs = cosf(a), sn = sinf(a);
+    const float A = cs * cs / (rx * rx) + sn * sn / (ry * ry),
+                B = 2 * cs * sn * (1.0f / (rx * rx) - 1.0f / (ry * ry)),
+                C = sn * sn / (rx * rx) + cs * cs / (ry * ry);
+    const int h = rx > ry ? rx : ry;
+    for (int y = -h; y <= h; y++) {   // A x^2 + B x y + C y^2 <= 1, solved for x on each row
+        const float b = B * y, d = b * b - 4 * A * (C * y * y - 1);
+        if (d < 0) continue;
+        const float r = sqrtf(d);
+        int x0 = cx + (int)floorf((-b - r) / (2 * A)), x1 = cx + (int)ceilf((-b + r) / (2 * A)) + 1;
+        if (x0 < 0) x0 = 0;
+        if (x1 > CW) x1 = CW;
+        if (cy + y >= 0 && cy + y < CW && x1 > x0) T->canvas_fill_rect(g.cv, x0, cy + y, x1 - x0, 1, c);
+    }
+}
+
+// The board and hands in the card's TRAY pose, turned by deg (the lines' state rocks it to show the move).
+static void card_picture(int cy, float deg) {
+    ellipse_turned(CC, cy, ds(74), ds(28), deg, C_MAT[M_MAPLE][0]);      // the board
+    ellipse_turned(CC, cy - 1, ds(62), ds(20), deg, C_MAT[M_FELT_A][0]); // its glass
+    const float a = deg * 0.017453f, cs = cosf(a), sn = sinf(a);
+    const int w = ds(30), h = ds(40);
+    round_box(CC - (int)(cs * ds(77)) - w / 2, cy + ds(22) - (int)(sn * ds(77)) - h / 2,
+              CC - (int)(cs * ds(77)) + w / 2, cy + ds(22) - (int)(sn * ds(77)) + h / 2, w / 2, C_SKIN);
+    round_box(CC + (int)(cs * ds(77)) - w / 2, cy + ds(22) + (int)(sn * ds(77)) - h / 2,
+              CC + (int)(cs * ds(77)) + w / 2, cy + ds(22) + (int)(sn * ds(77)) + h / 2, w / 2, C_SKIN);
+}
+
+// The ring round the picture: 72 dots, filling clockwise from the top while the watch holds still.
+static void card_ring(float full) {
+    const int ring_r = ds(104), dot_r = ds(8) > 0 ? ds(8) : 1;
+    const int dots = (int)(full * 72 + 0.5f);
+    for (int i = 0; i < 72; i++) {
+        const float a = -1.5708f + i * 6.2832f / 72;
+        const int x = CC + (int)(cosf(a) * ring_r), y = ds(178) + (int)(sinf(a) * ring_r);
+        T->canvas_fill_circle(g.cv, x, y, dot_r, i < dots ? C_BRASS : C_MAT[M_WALNUT][0]);
+    }
+}
+
+// The Calibrate page's card over the shaded tray: the ring fills while the watch is held still (the picture
+// below it is the tray pose), then the two lines and the start pill, rocking the picture (os/howto.cpp).
+static void paint_card(void) {
+    card_shade();
     if (g.card.phase == MK_CARD_HOLD) {
-        T->canvas_text_centered(g.cv, CC, CC - 56, "HOLD IT FLAT", C_TEXT, 1, true);
-        T->canvas_text_centered(g.cv, CC, CC + 52, mk_card_elbows(&g.card) ? "REST YOUR ELBOWS" : "KEEP STILL",
-                                C_DIM, 1, true);
+        card_ring(mk_card_ring(&g.card));
+        card_picture(ds(178), 0);
+        card_text("HOLD IT FLAT", CC, ds(306), C_TEXT, true);
+        card_text(mk_card_elbows(&g.card) ? "REST YOUR ELBOWS" : "KEEP STILL", CC, ds(352), C_BRASS, false);
     } else {
-        T->canvas_text_centered(g.cv, CC, CC - 58, "HOLD FLAT, TIP GENTLY.", C_TEXT, 1, true);
-        T->canvas_text_centered(g.cv, CC, CC + 46, "ROLL IT IN THE GOAL.", C_TEXT, 1, true);
-        const char *go_line = "TIP TO START";
-        const int w = T->text_width(go_line, 1, true) + 14;
-        T->canvas_fill_rect(g.cv, CC - w / 2, CC - 40, w, 15, C_BRASS);
-        T->canvas_text_centered(g.cv, CC, CC - 37, go_line, C_PILL_INK, 1, true);
+        const float rock =
+            14.0f * sinf((float)(g.card.shown_ms / 60 * 60) * 6.2832f / 1600);   // in steps, as the original keys it
+        card_picture(ds(168), rock);
+        card_text("HOLD FLAT, TIP GENTLY.", CC, ds(276), C_TEXT, false);
+        card_text("ROLL IT IN THE GOAL.", CC, ds(318), C_TEXT, false);
+        round_box(CC - ds(144), ds(372), CC + ds(144), ds(428), ds(28), C_BRASS);
+        card_text("TIP TO START", CC, ds(387), C_INK[0], false);
     }
 }
 
@@ -653,7 +763,7 @@ static void draw_page(void) {
         break;
     case SC_PLAY:
         paint_pitch(true);
-        if (!g.first_run) paint_coin(42, 50, g.level + 1, 11);
+        if (!g.first_run) paint_coin(43, 50, g.level + 1, 22);   // the rim at the upper left, as there
         break;
     case SC_GOAL:
         paint_pitch(true);
@@ -668,9 +778,9 @@ static void draw_page(void) {
         const tat_input_t *in = T->input();
         const int pressed = pressed_coin(in);
         for (int i = 0; i < MK_NUM_LEVELS; i++) {
-            const int x = COIN_X[i % 4], y = COIN_Y[i / 4] + (i == pressed ? 2 : 0);
-            paint_coin(x, y, i + 1, COIN_R);
-            for (int k = 0; k < MK_STARS; k++) paint_star(x - 10 + 10 * k, y + 19, 3, k < g.save_stars[i]);
+            const int x = COIN_X[i % 4], y = COIN_Y[i / 4] + (i == pressed ? 1 : 0);
+            paint_coin(x, y, i + 1, 27);
+            for (int k = 0; k < MK_STARS; k++) paint_star(x - 7 + 7 * k, y + 16, 3, k < g.save_stars[i]);
         }
         paint_play_button(GO_X, GO_Y, go_pressed(in));
         paint_confetti(g.ms - g.page_ms);
@@ -712,8 +822,10 @@ static bool sig_current(void) {
         sig.peg_y[i] = sy(c.y);
     }
     if (g.screen == SC_CALIBRATE)
-        sig.card_key =
-            (int)(mk_card_ring(&g.card) * 72) + (g.card.phase << 8) + (mk_card_elbows(&g.card) ? 1 << 16 : 0);
+        sig.card_key = g.card.phase == MK_CARD_HOLD
+                           ? (int)(mk_card_ring(&g.card) * 72) + (g.card.phase << 8) +
+                                 (mk_card_elbows(&g.card) ? 1 << 16 : 0)
+                           : 1000 + (int)(g.card.shown_ms / 60);   // the picture's rock, a step at a time
     if (g.screen == SC_DONE) {
         const tat_input_t *in = T->input();
         sig.done_key = (pressed_coin(in) + 1) + (go_pressed(in) ? 1 << 4 : 0) +
@@ -895,7 +1007,7 @@ static void mk_draw(void) {
     if (!g.cv) return;
 
     if (T->menu_is_open()) {
-        char lvl[16];
+        char lvl[32];
         snprintf(lvl, sizeof(lvl), "%d OF %d", g.level + 1, MK_NUM_LEVELS);
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
@@ -941,37 +1053,37 @@ static void mk_begin(const tat_api_t *api) {
             const uint32_t c = k ? ((MAT_RGB[i] >> 16 & 255) * 7 / 10) << 16 | ((MAT_RGB[i] >> 8 & 255) * 7 / 10) << 8 |
                                         (MAT_RGB[i] & 255) * 7 / 10
                                  : MAT_RGB[i];
-            C_MAT[i][k] = T->canvas_color(g.cv, T->rgb((c >> 16) & 255, (c >> 8) & 255, c & 255));
+            C_MAT[i][k] = col(c);
         }
 
-    C_BRASS = T->canvas_color(g.cv, T->rgb(0xD9, 0xA4, 0x41));
-    C_BRASS_DARK = T->canvas_color(g.cv, T->rgb(0xA6, 0x7A, 0x24));
-    C_BRASS_HI = T->canvas_color(g.cv, T->rgb(0xF2, 0xCF, 0x7A));
-    C_RAIL_SIDE = T->canvas_color(g.cv, T->rgb(0x8C, 0x6A, 0x3A));
-    C_STAR_RING = T->canvas_color(g.cv, T->rgb(0x5C, 0x42, 0x10));
-    C_PEG = T->canvas_color(g.cv, T->rgb(0xB5, 0x45, 0x2F));
-    C_PEG_HI = T->canvas_color(g.cv, T->rgb(0xD8, 0x66, 0x4B));
-    C_PEG_DARK = T->canvas_color(g.cv, T->rgb(0x86, 0x30, 0x1F));
-    C_SHINE = T->canvas_color(g.cv, T->rgb(0xF6, 0xE3, 0xC8));
-    C_BALL = T->canvas_color(g.cv, T->rgb(0xF7, 0xF2, 0xE6));
-    C_PENT = T->canvas_color(g.cv, T->rgb(0x2A, 0x24, 0x20));
-    C_WHITE = T->canvas_color(g.cv, T->rgb(255, 255, 255));
-    C_HOLE_DARK = T->canvas_color(g.cv, T->rgb(0x16, 0x26, 0x1C));
-    C_HOLE_DEEP = T->canvas_color(g.cv, T->rgb(0x0C, 0x15, 0x0F));
+    C_BRASS = col(0xD9A441);
+    C_BRASS_DARK = col(0xA67A24);
+    C_BRASS_HI = col(0xF2CF7A);
+    C_RAIL_SIDE = col(0x8C6A3A);
+    C_STAR_RING = col(0x5C4210);
+    C_PEG = col(0xB5452F);
+    C_PEG_HI = col(0xD8664B);
+    C_PEG_DARK = col(0x86301F);
+    C_SHINE = col(0xF6E3C8);
+    C_BALL = col(0xF7F2E6);
+    C_PENT = col(0x2A2420);
+    C_WHITE = col(0xFFFFFF);
+    C_HOLE_DARK = col(0x16261C);
+    C_HOLE_DEEP = col(0x0C150F);
     static const uint32_t SUNK_E[3] = {0xC9BFA8, 0x8C8575, 0x524D44}, SUNK_B[3] = {0xF7F2E6, 0xAAA496, 0x645F55};
     for (int i = 0; i < 3; i++) {
-        C_SUNK_EDGE[i] = T->canvas_color(g.cv, T->rgb((SUNK_E[i] >> 16) & 255, (SUNK_E[i] >> 8) & 255, SUNK_E[i] & 255));
-        C_SUNK_BODY[i] = T->canvas_color(g.cv, T->rgb((SUNK_B[i] >> 16) & 255, (SUNK_B[i] >> 8) & 255, SUNK_B[i] & 255));
+        C_SUNK_EDGE[i] = col(SUNK_E[i]);
+        C_SUNK_BODY[i] = col(SUNK_B[i]);
     }
-    C_FACE = T->canvas_color(g.cv, T->rgb(0xF0, 0xD5, 0xA6));
+    C_FACE = col(0xF0D5A6);
     C_SIDE = C_MAT[M_LIP][0];   // the blocks' side is the tray's turned lip
-    C_INK[0] = T->canvas_color(g.cv, T->rgb(0x3E, 0x26, 0x15));
-    C_INK[1] = T->canvas_color(g.cv, T->rgb(0x7A, 0x24, 0x18));
-    C_INK[2] = T->canvas_color(g.cv, T->rgb(0x1E, 0x52, 0x34));
-    C_TEXT = T->canvas_color(g.cv, T->rgb(0xEF, 0xE7, 0xD2));   // chalk
-    C_DIM = T->canvas_color(g.cv, T->rgb(0x9A, 0xD1, 0xA8));
-    C_CARD_BG = T->canvas_color(g.cv, T->rgb(0x17, 0x3E, 0x27));   // felt in deep shade
-    C_PILL_INK = C_INK[0];
+    C_INK[0] = col(0x3E2615);
+    C_INK[1] = col(0x7A2418);
+    C_INK[2] = col(0x1E5234);
+    C_TEXT = col(0xEFE7D2);   // chalk, the card's lines
+    C_DIM = col(0x9AD1A8);
+    C_CARD_BG = col(0x173E27);   // felt in deep shade
+    C_SKIN = col(0xEDBE94);   // the card's hands
 
     T->save_get("level", &g.save_level, MK_NUM_LEVELS + 1);
     for (int i = 0; i < MK_NUM_LEVELS; i++) {

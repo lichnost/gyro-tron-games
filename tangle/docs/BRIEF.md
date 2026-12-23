@@ -30,12 +30,18 @@ on Porthole, so the tilt rotation and every "face up" default aim the other way.
 
 ## What the platform changed
 
-- **The drawing** scales the 480-px glass onto the round 233x233 canvas; the trail layer
-  is a canvas of its own painted incrementally and composed each frame under the heads,
-  the effects and the words. The original's 4x6 stroke font becomes the platform's font.
-- **The shell**: the first match opens on the how-to card's WHEEL pose (calib.c - the
-  port Marble Kick and Rally share); its settled neutral is the count's hold. Swipe left
-  opens the console pause menu. Porthole's Together (the party over the radio) and the
+- **The drawing** scales the 480-px glass onto the round 233x233 canvas and is the
+  original's `render.cpp`, ported element for element: the trails as a layer painted
+  incrementally (the holes are the ink the trail never laid) composed each frame under
+  the closing wall, the heads, the crash bursts and the words; the faint polar grid;
+  the YOU label and the hop ring; the original's 4x6 stroke font draws every line - the
+  title's TANGLE, the count's plate, the hints, the score row, the round card and the
+  Win page's lime AGAIN button. The title page is back: a visit that has finished the
+  card opens on it, PLAY starts the match; a first visit teaches instead.
+- **The shell**: the first visit opens on the how-to card's WHEEL pose (calib.c - the
+  port Marble Kick and Rally share) over the round about to start; its settled neutral
+  is the count's hold, and finishing it marks the game taught. Swipe left opens the
+  console pause menu. Porthole's exit sign, Together (the party over the radio) and the
   Lab (the tuning playground) are not ported - the watch plays solo against the bots.
 - A tap or PWR hops; while out, a tap skips the bots' finishing at speed, as there.
 

@@ -32,20 +32,23 @@ the other pole (`mk_from` in `calib.c`).
 - **The drawing** scales the original's 480-px glass onto the round 233×233 canvas
   (`MK_K`, 0.48): the tray's outer edge lands at 113 canvas px, inside the 116.5 the
   round screen shows. The level keeps its half-turn on the glass, so the goal sits at
-  the bottom of the watch, clear of the crown. Everything is drawn with the canvas
-  primitives (rings per row, bars per segment, a small polygon fill for the stars,
-  pentagon, pennants and play arrow) - no sprite sheets, like the original, which
-  computes the tray row by row.
+  the bottom of the watch, clear of the crown. The renderer is the original's
+  `render.cpp`, ported element for element: the tray row by row (rings, the net's mesh
+  in the goal's mouth), rails in their three layers, pegs, keeper, holes, stars on
+  their dark pads, the ball's pentagon, the knob, the pennants, the play button, the
+  confetti - canvas primitives, no sprite sheets, like the original. The brass coins
+  carry their numbers in the original's 5×7 glyphs, and the letter blocks are the
+  original's rounded wooden tiles.
+- **The calibrate page** is the shared how-to card (os/howto.cpp) ported whole: the
+  tray's page halves every channel under the card, the ring fills while the watch is
+  held still round the board-and-hands picture, then the two lines in the 5×7 glyphs
+  and the brass TIP TO START pill (a tap starts too), the picture rocking the move.
 - **Porthole's shell becomes the platform's**: the home knob stays as a bumper, and
   leaving is the console's pause menu (swipe left: sound, restart level, level info,
   the console's RESUME/HOME). Progress is `save_get`/`save_set` (`level`, `stars0..11`).
-- **The calibrate page** is the how-to card's TRAY pose drawn with the canvas: the
-  ring fills while the watch is held still, then the two lines and the brass
-  TIP TO START pill (a tap starts too). The original's hands-and-board picture has no
-  room on the watch; the words carry the pose.
-- **The Done page** re-centres its twelve coins and the play button for the round
-  screen; the confetti, the coins' best stars and the level coin on the play page
-  (upper-left rim, where no goal ever turns) are the original's.
+- **The Done page** keeps the original's grid (its coins and stars at the original's
+  scaled positions); the confetti, the coins' best stars and the level coin on the
+  play page (upper-left rim, where no goal ever turns) are the original's.
 
 ## The game directory
 
