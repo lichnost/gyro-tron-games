@@ -1,0 +1,1844 @@
+{
+ "game": "tower",
+ "canvas": 233,
+ "centre": [
+  116.5,
+  116.5
+ ],
+ "safe_radius": 111,
+ "palette": [
+  "#000000",
+  "#bdbabd",
+  "#737573",
+  "#442434",
+  "#414441",
+  "#d8b878",
+  "#e8f0f0",
+  "#285818",
+  "#e0ecf0",
+  "#60b028",
+  "#60b020",
+  "#101418",
+  "#282840",
+  "#e0c888",
+  "#58b020",
+  "#ffffff",
+  "#101818",
+  "#39bebd",
+  "#00ffff",
+  "#e8f4f8",
+  "#e0c488",
+  "#408020",
+  "#408420",
+  "#181820",
+  "#58ac20",
+  "#202440",
+  "#48a018",
+  "#409c18",
+  "#202038",
+  "#e0f0f8",
+  "#181c30",
+  "#ff0000",
+  "#202438",
+  "#d8b478",
+  "#303038",
+  "#7b3c00",
+  "#bd7d39",
+  "#ff7d00",
+  "#ffbe83",
+  "#40a010",
+  "#e8f8f8",
+  "#d8bc78",
+  "#101010",
+  "#205418",
+  "#408428",
+  "#081010",
+  "#886820",
+  "#d0b070",
+  "#e0c480",
+  "#4a7dcd",
+  "#388020",
+  "#cdaa8b",
+  "#60ac28",
+  "#081018",
+  "#181420",
+  "#d8ecf0",
+  "#409810",
+  "#181010",
+  "#205820",
+  "#101c18",
+  "#381008",
+  "#707c90",
+  "#101018",
+  "#d0b470",
+  "#205018",
+  "#104c20",
+  "#d0ac68",
+  "#181830",
+  "#201410",
+  "#201c20",
+  "#083818",
+  "#501408",
+  "#084010",
+  "#105410",
+  "#084420",
+  "#080c10",
+  "#409018",
+  "#e04410",
+  "#202838",
+  "#8b8d52",
+  "#001410",
+  "#681c10",
+  "#186010",
+  "#104810",
+  "#280800",
+  "#882410",
+  "#c8a868",
+  "#8bbe52",
+  "#738d52",
+  "#5a7d39",
+  "#415031",
+  "#201418",
+  "#180c18",
+  "#181808",
+  "#b82c10",
+  "#103018",
+  "#381418",
+  "#306020",
+  "#100c10",
+  "#388420",
+  "#003008",
+  "#e6faff",
+  "#101008",
+  "#d0e4f0",
+  "#081418",
+  "#301808",
+  "#081420",
+  "#302018",
+  "#200c10",
+  "#303040",
+  "#388c18",
+  "#383c48",
+  "#d8e4e8",
+  "#081c08",
+  "#c8a460",
+  "#acc6e6",
+  "#206818",
+  "#8baac5",
+  "#388418",
+  "#52718b",
+  "#395573",
+  "#207018",
+  "#181c39",
+  "#c8dce8",
+  "#180808",
+  "#302c38",
+  "#202410",
+  "#287818",
+  "#201c28",
+  "#408028",
+  "#502020",
+  "#308418",
+  "#180c00",
+  "#b89450",
+  "#181828",
+  "#101c08",
+  "#c0d4e0",
+  "#d8b470",
+  "#186020",
+  "#e0c080",
+  "#307428",
+  "#b8ccd8",
+  "#d8b870",
+  "#082408",
+  "#181428",
+  "#c0a060",
+  "#202430",
+  "#201020",
+  "#203410",
+  "#283018",
+  "#4a2831",
+  "#303048",
+  "#290818",
+  "#d8c080",
+  "#202840",
+  "#284818",
+  "#58a818",
+  "#c09c58",
+  "#a0b4c0",
+  "#282830",
+  "#ff6162",
+  "#58ac18",
+  "#ffa539",
+  "#a8bcc8",
+  "#806820",
+  "#181418",
+  "#a44800",
+  "#5a3010",
+  "#388028",
+  "#e87418",
+  "#183c10",
+  "#b0c4d0",
+  "#986020",
+  "#a88848",
+  "#a08040",
+  "#ffea4a",
+  "#7894a0",
+  "#282828",
+  "#a0b0b8",
+  "#c09858",
+  "#88a4b0",
+  "#396d10",
+  "#987838",
+  "#58b018",
+  "#888888",
+  "#388018",
+  "#484848",
+  "#b09050",
+  "#b89858",
+  "#286c30",
+  "#60b420",
+  "#b0c4c8",
+  "#886428",
+  "#c8d8d8",
+  "#788c98",
+  "#307418",
+  "#a0a0a0",
+  "#90acb8",
+  "#284020",
+  "#485c68",
+  "#58a828",
+  "#586870",
+  "#906c30",
+  "#387c28",
+  "#98a8b0",
+  "#509c20",
+  "#887840",
+  "#489420",
+  "#607480",
+  "#a8bcc0",
+  "#484858",
+  "#405460",
+  "#405860",
+  "#6a9dc5",
+  "#809ca8",
+  "#785418",
+  "#708490",
+  "#805c20",
+  "#587078",
+  "#607c88",
+  "#405058",
+  "#688088",
+  "#206c18",
+  "#506470",
+  "#c0ccd0",
+  "#403c28",
+  "#b89458",
+  "#384850",
+  "#307028",
+  "#408030",
+  "#387830",
+  "#206820",
+  "#a88448",
+  "#809098",
+  "#489030",
+  "#304448",
+  "#606460",
+  "#585c58",
+  "#907040",
+  "#505050",
+  "#90a0a8",
+  "#408c30",
+  "#684810",
+  "#788898",
+  "#305020",
+  "#487c28",
+  "#283840",
+  "#909088",
+  "#606060",
+  "#8898a0",
+  "#386428",
+  "#589c30",
+  "#707c80",
+  "#383838",
+  "#787c78",
+  "#686c68"
+ ],
+ "roles": {
+  "ink": "#290818",
+  "warm_dark": "#442434",
+  "cool_dark": "#30346D",
+  "smoke_dark": "#4E4A4E",
+  "rust": "#854C30",
+  "grass_dark": "#346524",
+  "red": "#D04648",
+  "khaki": "#757161",
+  "blue": "#597DCE",
+  "orange": "#ff7d00",
+  "steel_light": "#8595A1",
+  "leaf": "#6DAA2C",
+  "sand": "#D2AA99",
+  "cyan": "#6DC2CA",
+  "yellow": "#DAD45E",
+  "pale": "#DEEED6",
+  "metal_dark": "#290818",
+  "metal": "#566472",
+  "metal_light": "#7E8C99",
+  "metal_pale": "#B7C4CE",
+  "enemy_dark": "#4A2417",
+  "enemy": "#7A3B20",
+  "enemy_light": "#A55A2A",
+  "enemy_pale": "#D2843E",
+  "ground_dark": "#3E5B23",
+  "ground": "#587C2E",
+  "ground_light": "#7BA03F",
+  "white": "#ffffff",
+  "glow": "#3FD8C2",
+  "fire": "#ffa539",
+  "alarm": "#FF4B41",
+  "smoke_mid": "#737573",
+  "ash": "#bdbabd"
+ },
+ "seed_base": {
+  "kokon": 6000,
+  "pixellab": 8000
+ },
+ "field_sheet": "bg_meadow",
+ "review": {
+  "tower": [
+   116,
+   164
+  ],
+  "base": [
+   70,
+   184
+  ],
+  "fx": [
+   116,
+   110
+  ],
+  "barrel": [
+   116,
+   164
+  ],
+  "cycles": [
+   [
+    48,
+    60
+   ],
+   [
+    116,
+    44
+   ],
+   [
+    184,
+    60
+   ],
+   [
+    56,
+    132
+   ],
+   [
+    176,
+    132
+   ]
+  ],
+  "strips": [
+   [
+    96,
+    206
+   ],
+   [
+    135,
+    206
+   ]
+  ]
+ },
+ "sheets": {
+  "bg_meadow": {
+   "file": "bg_meadow.png",
+   "class": "background",
+   "cell": [
+    233,
+    233
+   ],
+   "frames": 1,
+   "canvas": [
+    236,
+    236
+   ],
+   "crop": [
+    1,
+    1,
+    234,
+    234
+   ],
+   "offset": 0,
+   "aspect": "1:1",
+   "mode": "opaque",
+   "key": "none",
+   "luma_band": [
+    78,
+    88
+   ],
+   "vignette": "#30346D",
+   "flat_zones": [
+    [
+     70,
+     184,
+     92,
+     40
+    ]
+   ],
+   "field": {
+    "centre": [
+     116.5,
+     116.5
+    ],
+    "radius": 108
+   },
+   "max_blob": 1500,
+   "field_spread": 12,
+   "zone_spread": 6,
+   "calm_radius": 78,
+   "min_rim_detail": 14,
+   "settle": 0.4,
+   "anchor": {
+    "centre": [
+     116,
+     164
+    ],
+    "radius": 22
+   },
+   "min_anchor_detail": 25,
+   "covered": [
+    [
+     70,
+     184,
+     92,
+     40
+    ],
+    [
+     103,
+     151,
+     26,
+     26
+    ]
+   ],
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/bg_meadow.png",
+    "sketch": "art/mvp/sketches/background.png",
+    "sketch_route": "always",
+    "fill": {
+     "rim": "#415031",
+     "calm": "#5A7D39",
+     "anchor": "#734039",
+     "flat": "#52718B",
+     "ink": "#290818",
+     "plate": "#52718B",
+     "window": null
+    },
+    "legend": [
+     {
+      "colour": "#58C828",
+      "zone": "rim",
+      "becomes": "the same meadow ground as the calm disc, dressed laconic with grass clumps, wildflowers, bushes and stones out to every corner; the green ground runs to every edge of the picture, no frame or border ring"
+     },
+     {
+      "colour": "#3CC85A",
+      "zone": "calm",
+      "becomes": "the calm disc, where the sprites walk: open lawn dressed laconic - sparse faint grass tufts and a few tiny pale wildflower dots, low contrast, kept clear of the footing; taller dressing may also stand right at the disc's outer edge, which the round watch display does not show"
+     },
+     {
+      "colour": "#966432",
+      "zone": "anchor",
+      "becomes": "the turret's footing: a round patch of worn earth where the turret stands"
+     },
+     {
+      "colour": "#969696",
+      "zone": "flat",
+      "becomes": "the weapon rack's zone at the bottom centre: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#303030",
+      "zone": "ink",
+      "becomes": "the outline of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#707070",
+      "zone": "plate",
+      "becomes": "the plate of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#969696",
+      "zone": "window",
+      "becomes": "the windows of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     }
+    ]
+   }
+  },
+  "bg_waste": {
+   "file": "bg_waste.png",
+   "class": "background",
+   "cell": [
+    233,
+    233
+   ],
+   "frames": 1,
+   "canvas": [
+    236,
+    236
+   ],
+   "crop": [
+    1,
+    1,
+    234,
+    234
+   ],
+   "offset": 1,
+   "aspect": "1:1",
+   "mode": "opaque",
+   "key": "none",
+   "luma_band": [
+    132,
+    183
+   ],
+   "vignette": "#30346D",
+   "flat_zones": [
+    [
+     70,
+     184,
+     92,
+     40
+    ]
+   ],
+   "field": {
+    "centre": [
+     116.5,
+     116.5
+    ],
+    "radius": 108
+   },
+   "max_blob": 1500,
+   "field_spread": 12,
+   "zone_spread": 21,
+   "calm_radius": 78,
+   "min_rim_detail": 14,
+   "settle": 0.4,
+   "anchor": {
+    "centre": [
+     116,
+     164
+    ],
+    "radius": 34
+   },
+   "min_anchor_detail": 13,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/bg_waste.png",
+    "sketch": "art/mvp/sketches/background_waste.png",
+    "sketch_route": "always",
+    "fill": {
+     "rim": "#415031",
+     "calm": "#5A7D39",
+     "anchor": "#734039",
+     "flat": "#52718B",
+     "ink": "#290818",
+     "plate": "#52718B",
+     "window": null
+    },
+    "legend": [
+     {
+      "colour": "#D6B88B",
+      "zone": "rim",
+      "becomes": "the ground around the calm disc, the same sand tone dressed with dry grass tufts, rusted wreck studs and cracked earth out to every corner; the ground runs to every edge of the picture, no frame or border ring"
+     },
+     {
+      "colour": "#E8D5A0",
+      "zone": "calm",
+      "becomes": "the calm disc, where the sprites walk: open sand dressed laconic - faint cracked-earth patches and a few tiny pebbles, low contrast, kept clear of the footing; taller dressing may also stand right at the disc's outer edge, which the round watch display does not show"
+     },
+     {
+      "colour": "#966432",
+      "zone": "anchor",
+      "becomes": "the turret's footing: a round patch of darker packed sand where the turret stands"
+     },
+     {
+      "colour": "#969696",
+      "zone": "flat",
+      "becomes": "the weapon rack's zone at the bottom centre: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#303030",
+      "zone": "ink",
+      "becomes": "the outline of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#707070",
+      "zone": "plate",
+      "becomes": "the plate of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#969696",
+      "zone": "window",
+      "becomes": "the windows of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     }
+    ]
+   },
+   "covered": [
+    [
+     103,
+     151,
+     26,
+     26
+    ]
+   ]
+  },
+  "bg_forest": {
+   "file": "bg_forest.png",
+   "class": "background",
+   "cell": [
+    233,
+    233
+   ],
+   "frames": 1,
+   "canvas": [
+    236,
+    236
+   ],
+   "crop": [
+    1,
+    1,
+    234,
+    234
+   ],
+   "offset": 2,
+   "aspect": "1:1",
+   "mode": "opaque",
+   "key": "none",
+   "luma_band": [
+    84,
+    92
+   ],
+   "vignette": "#30346D",
+   "flat_zones": [
+    [
+     70,
+     184,
+     92,
+     40
+    ]
+   ],
+   "field": {
+    "centre": [
+     116.5,
+     116.5
+    ],
+    "radius": 108
+   },
+   "max_blob": 1500,
+   "field_spread": 12,
+   "zone_spread": 15,
+   "calm_radius": 78,
+   "min_rim_detail": 14,
+   "settle": 0.4,
+   "anchor": {
+    "centre": [
+     116,
+     164
+    ],
+    "radius": 34
+   },
+   "min_anchor_detail": 25,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/bg_forest.png",
+    "sketch": "art/mvp/sketches/background_forest.png",
+    "sketch_route": "always",
+    "fill": {
+     "rim": "#415031",
+     "calm": "#5A7D39",
+     "anchor": "#734039",
+     "flat": "#52718B",
+     "ink": "#290818",
+     "plate": "#52718B",
+     "window": null
+    },
+    "legend": [
+     {
+      "colour": "#4A6D2A",
+      "zone": "rim",
+      "becomes": "the ground around the calm disc, the same forest floor tone dressed with pine trunks, ferns and roots out to every corner; the ground runs to every edge of the picture, no frame or border ring"
+     },
+     {
+      "colour": "#3CC85A",
+      "zone": "calm",
+      "becomes": "the calm disc, where the sprites walk: mossy floor dressed laconic - sparse moss patches and thin low roots lying flat on the ground, low contrast, kept clear of the footing; taller dressing may also stand right at the disc's outer edge, which the round watch display does not show"
+     },
+     {
+      "colour": "#966432",
+      "zone": "anchor",
+      "becomes": "the turret's footing: a round patch of warm bare soil where the turret stands"
+     },
+     {
+      "colour": "#969696",
+      "zone": "flat",
+      "becomes": "the weapon rack's zone at the bottom centre: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#303030",
+      "zone": "ink",
+      "becomes": "the outline of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#707070",
+      "zone": "plate",
+      "becomes": "the plate of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#969696",
+      "zone": "window",
+      "becomes": "the windows of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     }
+    ]
+   },
+   "covered": [
+    [
+     103,
+     151,
+     26,
+     26
+    ]
+   ]
+  },
+  "bg_snow": {
+   "file": "bg_snow.png",
+   "class": "background",
+   "cell": [
+    233,
+    233
+   ],
+   "frames": 1,
+   "canvas": [
+    236,
+    236
+   ],
+   "crop": [
+    1,
+    1,
+    234,
+    234
+   ],
+   "offset": 3,
+   "aspect": "1:1",
+   "mode": "opaque",
+   "key": "none",
+   "luma_band": [
+    232,
+    240
+   ],
+   "vignette": "#30346D",
+   "flat_zones": [
+    [
+     70,
+     184,
+     92,
+     40
+    ]
+   ],
+   "field": {
+    "centre": [
+     116.5,
+     116.5
+    ],
+    "radius": 108
+   },
+   "max_blob": 1500,
+   "field_spread": 12,
+   "zone_spread": 25,
+   "calm_radius": 78,
+   "min_rim_detail": 14,
+   "settle": 0.4,
+   "anchor": {
+    "centre": [
+     116,
+     164
+    ],
+    "radius": 34
+   },
+   "min_anchor_detail": 25,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/bg_snow.png",
+    "sketch": "art/mvp/sketches/background_snow.png",
+    "sketch_route": "always",
+    "fill": {
+     "rim": "#415031",
+     "calm": "#5A7D39",
+     "anchor": "#734039",
+     "flat": "#52718B",
+     "ink": "#290818",
+     "plate": "#52718B",
+     "window": null
+    },
+    "legend": [
+     {
+      "colour": "#DCEBF0",
+      "zone": "rim",
+      "becomes": "the ground around the calm disc, the same snowfield tone dressed with snow-laden fir crowns, drift shadows, grey boulders and ice puddles out to every corner; the ground runs to every edge of the picture, no frame or border ring"
+     },
+     {
+      "colour": "#EDF5F7",
+      "zone": "calm",
+      "becomes": "the calm disc, where the sprites walk: open snow dressed laconic - faint drift humps and subtle blue ice patches, low contrast, kept clear of the footing; taller dressing may also stand right at the disc's outer edge, which the round watch display does not show"
+     },
+     {
+      "colour": "#966432",
+      "zone": "anchor",
+      "becomes": "the turret's footing: a round patch of trampled grey snow with dark wet soil where the turret stands"
+     },
+     {
+      "colour": "#969696",
+      "zone": "flat",
+      "becomes": "the weapon rack's zone at the bottom centre: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#303030",
+      "zone": "ink",
+      "becomes": "the outline of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#707070",
+      "zone": "plate",
+      "becomes": "the plate of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#969696",
+      "zone": "window",
+      "becomes": "the windows of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     }
+    ]
+   },
+   "covered": [
+    [
+     103,
+     151,
+     26,
+     26
+    ]
+   ]
+  },
+  "bg_volcano": {
+   "file": "bg_volcano.png",
+   "class": "background",
+   "cell": [
+    233,
+    233
+   ],
+   "frames": 1,
+   "canvas": [
+    236,
+    236
+   ],
+   "crop": [
+    1,
+    1,
+    234,
+    234
+   ],
+   "offset": 4,
+   "aspect": "1:1",
+   "mode": "opaque",
+   "key": "none",
+   "luma_band": [
+    12,
+    80
+   ],
+   "vignette": "#442434",
+   "flat_zones": [
+    [
+     70,
+     184,
+     92,
+     40
+    ]
+   ],
+   "field": {
+    "centre": [
+     116.5,
+     116.5
+    ],
+    "radius": 108
+   },
+   "max_blob": 1500,
+   "field_spread": 12,
+   "zone_spread": 18,
+   "calm_radius": 78,
+   "min_rim_detail": 14,
+   "settle": 0.4,
+   "anchor": {
+    "centre": [
+     116,
+     164
+    ],
+    "radius": 34
+   },
+   "min_anchor_detail": 13,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/bg_volcano.png",
+    "sketch": "art/mvp/sketches/background_volcano.png",
+    "sketch_route": "always",
+    "fill": {
+     "rim": "#415031",
+     "calm": "#5A7D39",
+     "anchor": "#734039",
+     "flat": "#52718B",
+     "ink": "#290818",
+     "plate": "#52718B",
+     "window": null
+    },
+    "legend": [
+     {
+      "colour": "#4A4C48",
+      "zone": "rim",
+      "becomes": "the ground around the calm disc, the same basalt tone dressed with jagged lava rock and thin glowing cracks out to every corner; the ground runs to every edge of the picture, no frame or border ring"
+     },
+     {
+      "colour": "#55574F",
+      "zone": "calm",
+      "becomes": "the calm disc, where the sprites walk: cooled basalt dressed laconic - faint cinder patches and thin dark cooled cracks, low contrast, nothing glowing, kept clear of the footing; taller dressing may also stand right at the disc's outer edge, which the round watch display does not show"
+     },
+     {
+      "colour": "#966432",
+      "zone": "anchor",
+      "becomes": "the turret's footing: a round patch of scorched ash where the turret stands"
+     },
+     {
+      "colour": "#969696",
+      "zone": "flat",
+      "becomes": "the weapon rack's zone at the bottom centre: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#303030",
+      "zone": "ink",
+      "becomes": "the outline of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#707070",
+      "zone": "plate",
+      "becomes": "the plate of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#969696",
+      "zone": "window",
+      "becomes": "the windows of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     }
+    ]
+   },
+   "covered": [
+    [
+     103,
+     151,
+     26,
+     26
+    ]
+   ]
+  },
+  "bg_night": {
+   "file": "bg_night.png",
+   "class": "background",
+   "cell": [
+    233,
+    233
+   ],
+   "frames": 1,
+   "canvas": [
+    236,
+    236
+   ],
+   "crop": [
+    1,
+    1,
+    234,
+    234
+   ],
+   "offset": 5,
+   "aspect": "1:1",
+   "mode": "opaque",
+   "key": "none",
+   "luma_band": [
+    38,
+    48
+   ],
+   "vignette": "#140C1C",
+   "flat_zones": [
+    [
+     70,
+     184,
+     92,
+     40
+    ]
+   ],
+   "field": {
+    "centre": [
+     116.5,
+     116.5
+    ],
+    "radius": 108
+   },
+   "max_blob": 1500,
+   "field_spread": 12,
+   "zone_spread": 17,
+   "calm_radius": 78,
+   "min_rim_detail": 14,
+   "settle": 0.4,
+   "anchor": {
+    "centre": [
+     116,
+     164
+    ],
+    "radius": 34
+   },
+   "min_anchor_detail": 25,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/bg_night.png",
+    "sketch": "art/mvp/sketches/background_night.png",
+    "sketch_route": "always",
+    "fill": {
+     "rim": "#415031",
+     "calm": "#5A7D39",
+     "anchor": "#734039",
+     "flat": "#52718B",
+     "ink": "#290818",
+     "plate": "#52718B",
+     "window": null
+    },
+    "legend": [
+     {
+      "colour": "#25294A",
+      "zone": "rim",
+      "becomes": "the ground around the calm disc, the same dark ground tone dressed with steel ruins and lightning-lit stones out to every corner; the ground runs to every edge of the picture, no frame or border ring"
+     },
+     {
+      "colour": "#2C3152",
+      "zone": "calm",
+      "becomes": "the calm disc, where the sprites walk: dark indigo ground dressed laconic - faint rubble flecks and subtle darker patches, low contrast, kept clear of the footing; taller dressing may also stand right at the disc's outer edge, which the round watch display does not show"
+     },
+     {
+      "colour": "#966432",
+      "zone": "anchor",
+      "becomes": "the turret's footing: a round patch of bare grey ground where the turret stands"
+     },
+     {
+      "colour": "#969696",
+      "zone": "flat",
+      "becomes": "the weapon rack's zone at the bottom centre: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#303030",
+      "zone": "ink",
+      "becomes": "the outline of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#707070",
+      "zone": "plate",
+      "becomes": "the plate of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     },
+     {
+      "colour": "#969696",
+      "zone": "window",
+      "becomes": "the windows of the weapon rack: plain flat ground, the rack is not drawn into this zone"
+     }
+    ]
+   },
+   "covered": [
+    [
+     103,
+     151,
+     26,
+     26
+    ]
+   ]
+  },
+  "tower": {
+   "max_components": 1,
+   "max_colours": 8,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "sprite",
+   "key": "auto",
+   "file": "tower.png",
+   "class": "sprite",
+   "cell": [
+    26,
+    26
+   ],
+   "frames": 1,
+   "canvas": [
+    32,
+    32
+   ],
+   "offset": 6,
+   "aspect": "1:1",
+   "fill": [
+    24,
+    26
+   ],
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/tower.png",
+    "sketch": "art/mvp/sketches/tower.png",
+    "sketch_route": "fallback",
+    "fill": {
+     "ink": "#290818",
+     "plate": "#52718B",
+     "core": "#395573",
+     "glow": "#39BEBD"
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "a thin dark ink outline around the outer disc"
+     },
+     {
+      "colour": "#52718B",
+      "zone": "plate",
+      "becomes": "the steel plate of the disc"
+     },
+     {
+      "colour": "#395573",
+      "zone": "core",
+      "becomes": "the shaded inner plate"
+     },
+     {
+      "colour": "#39BEBD",
+      "zone": "glow",
+      "becomes": "the glowing teal ring inset at the centre"
+     }
+    ]
+   }
+  },
+  "barrel": {
+   "max_components": 1,
+   "max_colours": 11,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "sprite",
+   "key": "auto",
+   "file": "barrel.png",
+   "class": "sprite",
+   "cell": [
+    32,
+    32
+   ],
+   "frames": 1,
+   "canvas": [
+    32,
+    32
+   ],
+   "offset": 0,
+   "aspect": "1:1",
+   "fill": [
+    16,
+    22
+   ],
+   "pivot": [
+    16,
+    16
+   ],
+   "offset_rule": "drawn with its pivot at the canvas centre; the game turns it about that point",
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/barrel.png",
+    "sketch": "art/mvp/sketches/barrel.png",
+    "sketch_route": "always",
+    "fill": {
+     "ink": "#290818",
+     "steel": "#52718B",
+     "light": "#6A9DC5",
+     "breech": "#395573",
+     "background": null
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the ink outline and the muzzle brake block"
+     },
+     {
+      "colour": "#52718B",
+      "zone": "steel",
+      "becomes": "the barrel's steel"
+     },
+     {
+      "colour": "#6A9DC5",
+      "zone": "light",
+      "becomes": "the lit left edge and the breech's lit cap"
+     },
+     {
+      "colour": "#395573",
+      "zone": "breech",
+      "becomes": "the shaded right edge and the breech disc"
+     },
+     {
+      "colour": "#FF00FF",
+      "zone": "background",
+      "becomes": "the muzzle brake's two slots: transparent in the sheet"
+     }
+    ]
+   }
+  },
+  "base": {
+   "max_components": 1,
+   "max_colours": 7,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "sprite",
+   "key": "auto",
+   "file": "base.png",
+   "class": "sprite",
+   "cell": [
+    92,
+    40
+   ],
+   "frames": 1,
+   "canvas": [
+    92,
+    40
+   ],
+   "offset": 7,
+   "aspect": "23:10",
+   "fill": [
+    90,
+    92
+   ],
+   "fill_short": [
+    38,
+    40
+   ],
+   "max_hole": 9999,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/base.png",
+    "sketch": "art/mvp/sketches/base.png",
+    "sketch_route": "always",
+    "fill": {
+     "ink": "#290818",
+     "plate": "#52718B",
+     "window": null
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the outline, the two indicator slots"
+     },
+     {
+      "colour": "#52718B",
+      "zone": "plate",
+      "becomes": "the steel plate"
+     },
+     {
+      "colour": "#FF00FF",
+      "zone": "window",
+      "becomes": "the two weapon windows: openings cut through"
+     }
+    ]
+   }
+  },
+  "icons": {
+   "max_components": 1,
+   "max_colours": 8,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "strip",
+   "key": "auto",
+   "file": "icons.png",
+   "class": "strip",
+   "cell": [
+    16,
+    16
+   ],
+   "frames": 2,
+   "canvas": [
+    64,
+    32
+   ],
+   "items": 2,
+   "offset": 8,
+   "aspect": "2:1",
+   "fill": [
+    12,
+    16
+   ],
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/icons.png",
+    "sketch": "art/mvp/sketches/icons.png",
+    "sketch_route": "fallback",
+    "fill": {
+     "ink": "#290818",
+     "steel": "#395573",
+     "light": "#6A9DC5",
+     "breech": "#52718B",
+     "tip": "#FF6162"
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the outlines, the gun's barrel block and grip"
+     },
+     {
+      "colour": "#395573",
+      "zone": "steel",
+      "becomes": "the gun's steel"
+     },
+     {
+      "colour": "#6A9DC5",
+      "zone": "light",
+      "becomes": "the lit top edge"
+     },
+     {
+      "colour": "#52718B",
+      "zone": "breech",
+      "becomes": "the gun's grip, the bomb's dark sphere"
+     },
+     {
+      "colour": "#FF6162",
+      "zone": "tip",
+      "becomes": "the muzzle tip, the bomb's burning spark"
+     }
+    ]
+   },
+   "max_orphan": 3
+  },
+  "en_walk": {
+   "max_components": 3,
+   "max_colours": 7,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "sprite",
+   "key": "auto",
+   "file": "en_walk.png",
+   "class": "cycle",
+   "cell": [
+    24,
+    24
+   ],
+   "frames": 4,
+   "canvas": [
+    32,
+    32
+   ],
+   "offset": 10,
+   "aspect": "1:1",
+   "fill": [
+    18,
+    24
+   ],
+   "max_drift": 1,
+   "change_band": [
+    5,
+    60
+   ],
+   "max_colour_diff": 2,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/en_walk.png",
+    "sketch": "art/mvp/sketches/en_walk.png",
+    "sketch_route": "fallback",
+    "fill": {
+     "ink": "#290818",
+     "shell": "#7B3C00",
+     "shell_light": "#FFBE83",
+     "head": "#BD7D39",
+     "light": "#FFFFFF"
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the ink outline, the six legs, the mandibles"
+     },
+     {
+      "colour": "#7B3C00",
+      "zone": "shell",
+      "becomes": "the abdomen-thorax shell"
+     },
+     {
+      "colour": "#FFBE83",
+      "zone": "shell_light",
+      "becomes": "the shell's pale top"
+     },
+     {
+      "colour": "#BD7D39",
+      "zone": "head",
+      "becomes": "the head"
+     },
+     {
+      "colour": "#FFFFFF",
+      "zone": "light",
+      "becomes": "the eye dots at the head's front"
+     }
+    ]
+   },
+   "max_detached": 2,
+   "max_lone": 2,
+   "max_orphan": 6
+  },
+  "en_run": {
+   "max_components": 1,
+   "max_colours": 9,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "sprite",
+   "key": "auto",
+   "file": "en_run.png",
+   "class": "cycle",
+   "cell": [
+    16,
+    16
+   ],
+   "frames": 3,
+   "canvas": [
+    32,
+    32
+   ],
+   "offset": 11,
+   "aspect": "1:1",
+   "fill": [
+    10,
+    16
+   ],
+   "max_drift": 1,
+   "change_band": [
+    5,
+    60
+   ],
+   "max_colour_diff": 1,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/en_run.png",
+    "sketch": "art/mvp/sketches/en_run.png",
+    "sketch_route": "fallback",
+    "fill": {
+     "ink": "#290818",
+     "shell": "#7B3C00",
+     "head": "#BD7D39",
+     "wing": "#FFBE83"
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the outline, the legs, the head's ink"
+     },
+     {
+      "colour": "#7B3C00",
+      "zone": "shell",
+      "becomes": "the round thorax"
+     },
+     {
+      "colour": "#BD7D39",
+      "zone": "head",
+      "becomes": "the head"
+     },
+     {
+      "colour": "#FFBE83",
+      "zone": "wing",
+      "becomes": "the two pale wings"
+     }
+    ]
+   }
+  },
+  "en_brute": {
+   "max_components": 1,
+   "max_colours": 12,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "sprite",
+   "key": "auto",
+   "file": "en_brute.png",
+   "class": "cycle",
+   "cell": [
+    40,
+    40
+   ],
+   "frames": 4,
+   "canvas": [
+    48,
+    48
+   ],
+   "offset": 12,
+   "aspect": "1:1",
+   "fill": [
+    32,
+    40
+   ],
+   "max_drift": 2,
+   "change_band": [
+    5,
+    60
+   ],
+   "max_colour_diff": 1,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/en_brute.png",
+    "sketch": "art/mvp/sketches/en_brute.png",
+    "sketch_route": "fallback",
+    "fill": {
+     "ink": "#290818",
+     "plate": "#52718B",
+     "shell_light": "#6A9DC5",
+     "visor": "#00FFFF",
+     "leg": "#395573",
+     "background": null
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the ink outline, the visor's frame"
+     },
+     {
+      "colour": "#52718B",
+      "zone": "plate",
+      "becomes": "the body's steel plate"
+     },
+     {
+      "colour": "#6A9DC5",
+      "zone": "shell_light",
+      "becomes": "the bevel strip and the head dome"
+     },
+     {
+      "colour": "#00FFFF",
+      "zone": "visor",
+      "becomes": "the cyan visor"
+     },
+     {
+      "colour": "#395573",
+      "zone": "leg",
+      "becomes": "the two heavy legs"
+     },
+     {
+      "colour": "#FF00FF",
+      "zone": "background",
+      "becomes": "the corners carved off the plate: transparent in the sheet"
+     }
+    ]
+   }
+  },
+  "fx": {
+   "file": "fx.png",
+   "class": "fx",
+   "cell": [
+    20,
+    20
+   ],
+   "frames": 15,
+   "canvas": [
+    60,
+    20
+   ],
+   "items": 3,
+   "offset": 14,
+   "roles": [
+    "fire",
+    "smoke_mid",
+    "ash",
+    "white",
+    "ink",
+    "metal_dark",
+    "orange"
+   ],
+   "aspect": "3:1",
+   "mode": "strip",
+   "key": "auto",
+   "max_colours": 7,
+   "max_snap": 12,
+   "min_field": 0,
+   "empty_cells": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "groups": [
+    {
+     "name": "explosion",
+     "cells": [
+      0,
+      5
+     ],
+     "fill": [
+      4,
+      20
+     ],
+     "max_components": 6
+    },
+    {
+     "name": "flash",
+     "cells": [
+      6,
+      7
+     ],
+     "fill": [
+      6,
+      11
+     ],
+     "max_components": 1
+    },
+    {
+     "name": "shell",
+     "cells": [
+      14,
+      14
+     ],
+     "fill": [
+      5,
+      10
+     ],
+     "max_components": 1
+    }
+   ],
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/fx.png",
+    "sketch": "art/mvp/sketches/fx.png",
+    "sketch_route": "fallback",
+    "fill": {
+     "fire": "#FFA539",
+     "smoke": "#737573",
+     "white": "#FFFFFF",
+     "ash": "#BDBABD",
+     "ink": "#290818",
+     "steel": "#395573",
+     "tip": "#FF7D00"
+    },
+    "legend": [
+     {
+      "colour": "#FFA539",
+      "zone": "fire",
+      "becomes": "the fire disc of the blast frames"
+     },
+     {
+      "colour": "#737573",
+      "zone": "smoke",
+      "becomes": "the smoke disc of the last frames"
+     },
+     {
+      "colour": "#FFFFFF",
+      "zone": "white",
+      "becomes": "the white core, the flash frames"
+     },
+     {
+      "colour": "#BDBABD",
+      "zone": "ash",
+      "becomes": "the ash rim of the last frame"
+     },
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the shell's ink"
+     },
+     {
+      "colour": "#395573",
+      "zone": "steel",
+      "becomes": "the shell's steel"
+     },
+     {
+      "colour": "#FF7D00",
+      "zone": "tip",
+      "becomes": "the shell's orange tip"
+     }
+    ]
+   }
+  },
+  "fx_seed": {
+   "file": "fx_seed.png",
+   "class": "sprite",
+   "draft_only": true,
+   "cell": [
+    20,
+    20
+   ],
+   "frames": 1,
+   "canvas": [
+    32,
+    32
+   ],
+   "offset": 14,
+   "aspect": "1:1",
+   "mode": "sprite",
+   "key": "auto",
+   "fill": [
+    6,
+    12
+   ],
+   "max_components": 1,
+   "max_colours": 7,
+   "min_field": 0,
+   "max_snap": 12
+  },
+  "icon": {
+   "file": "icon.png",
+   "class": "icon",
+   "cell": [
+    210,
+    210
+   ],
+   "frames": 1,
+   "canvas": [
+    210,
+    210
+   ],
+   "offset": 15,
+   "aspect": "1:1",
+   "mode": "sprite",
+   "key": "#ff00ff",
+   "radius": 105,
+   "circle_tolerance": 1.5,
+   "min_opaque": 40,
+   "max_bytes": 4096,
+   "grid": 70,
+   "scale": 3,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/icon.png",
+    "sketch": "art/mvp/sketches/icon.png",
+    "sketch_route": "always",
+    "fill": {
+     "ink": "#290818",
+     "meadow": "#5A7D39",
+     "pale": "#E6FAFF",
+     "glow": "#39BEBD",
+     "breech": "#395573",
+     "light": "#6A9DC5"
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the ink outline, the barrel's block"
+     },
+     {
+      "colour": "#5A7D39",
+      "zone": "meadow",
+      "becomes": "the green disc of the emblem"
+     },
+     {
+      "colour": "#E6FAFF",
+      "zone": "pale",
+      "becomes": "the white ring"
+     },
+     {
+      "colour": "#39BEBD",
+      "zone": "glow",
+      "becomes": "the teal core"
+     },
+     {
+      "colour": "#395573",
+      "zone": "breech",
+      "becomes": "the shaded barrel"
+     },
+     {
+      "colour": "#6A9DC5",
+      "zone": "light",
+      "becomes": "the barrel's lit edge"
+     }
+    ]
+   },
+   "draft_only": true
+  },
+  "en_ember": {
+   "max_components": 1,
+   "max_colours": 7,
+   "min_field": 25,
+   "max_snap": 12,
+   "mode": "sprite",
+   "key": "auto",
+   "file": "en_ember.png",
+   "class": "cycle",
+   "cell": [
+    24,
+    24
+   ],
+   "frames": 4,
+   "canvas": [
+    32,
+    32
+   ],
+   "offset": 13,
+   "aspect": "1:1",
+   "fill": [
+    16,
+    24
+   ],
+   "max_drift": 1,
+   "change_band": [
+    5,
+    60
+   ],
+   "max_colour_diff": 1,
+   "mvp": {
+    "status": "final",
+    "placeholder": "art/mvp/placeholders/en_ember.png",
+    "sketch": "art/mvp/sketches/en_ember.png",
+    "sketch_route": "fallback",
+    "fill": {
+     "ink": "#290818",
+     "body": "#414441",
+     "crack": "#FF7D00",
+     "flare": "#FFA539",
+     "core": "#FFEA4A",
+     "eye": "#FFFFFF",
+     "leg": "#4A2831"
+    },
+    "legend": [
+     {
+      "colour": "#290818",
+      "zone": "ink",
+      "becomes": "the ink outline of the shell"
+     },
+     {
+      "colour": "#414441",
+      "zone": "body",
+      "becomes": "the dark coal shell"
+     },
+     {
+      "colour": "#FF7D00",
+      "zone": "crack",
+      "becomes": "the four cracks, smouldering"
+     },
+     {
+      "colour": "#FFA539",
+      "zone": "flare",
+      "becomes": "the cracks of the charged frames, flaring"
+     },
+     {
+      "colour": "#FFEA4A",
+      "zone": "core",
+      "becomes": "the hot core"
+     },
+     {
+      "colour": "#FFFFFF",
+      "zone": "eye",
+      "becomes": "the white-hot centre of the charged frames, the two eye dots"
+     },
+     {
+      "colour": "#4A2831",
+      "zone": "leg",
+      "becomes": "the six legs"
+     }
+    ]
+   }
+  }
+ }
+}

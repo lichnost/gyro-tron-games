@@ -1,0 +1,159 @@
+{
+ "set": "set-px-5 (trial run, December 2026)",
+ "seed_base": 8500,
+ "routes": {
+  "sprites": "edit-pixen: kokon draft as init + briefs/<sheet>.txt (<=500 chars), seed 8500+offset",
+  "backgrounds": "v2: kokon draft as reference + briefs/<sheet>.txt (<=2000 chars), 256x256, seed 8600+index",
+  "costs": {
+   "edit-pixen": 1,
+   "v2": 10
+  }
+ },
+ "calls": [
+  {
+   "sheet": "en_run",
+   "tool": "edit-pixen + animate-pixminimax",
+   "seed": 8562,
+   "cost": 2,
+   "file": "games/tower/art/set-px-5/en_run.png",
+   "verdict": "regenerated at the 16x16 cell size: pose (edit-pixen, seed 8561) then clip (seed 8562), frames 0/1/2; the first 32x32 clip lost its wings to the finishing shrink"
+  },
+  {
+   "sheet": "tower",
+   "tool": "edit-pixen",
+   "seed": 8506,
+   "cost": 1,
+   "file": "build/probe/pixen-run/tower_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "barrel",
+   "tool": "edit-pixen",
+   "seed": 8516,
+   "cost": 1,
+   "file": "build/probe/pixen-run/barrel_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "base",
+   "tool": "edit-pixen",
+   "seed": 8607,
+   "cost": 1,
+   "file": "build/probe/pixen-run/base_v1.png",
+   "verdict": "approved; windows not cut by the model - punch in finishing by manifest geometry"
+  },
+  {
+   "sheet": "icons",
+   "tool": "edit-pixen",
+   "seed": 8508,
+   "cost": 1,
+   "file": "build/probe/pixen-run/icons_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "fx_seed",
+   "tool": "edit-pixen",
+   "seed": 8514,
+   "cost": 1,
+   "file": "build/probe/pixen-run/fx_seed_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "fx_strip",
+   "tool": "edit-pixen",
+   "seed": 8515,
+   "cost": 1,
+   "file": "build/probe/pixen-run/fx_strip_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "en_walk",
+   "tool": "edit-pixen",
+   "seed": 8510,
+   "cost": 1,
+   "file": "build/probe/pixen-run/en_walk_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "en_brute",
+   "tool": "edit-pixen",
+   "seed": 8512,
+   "cost": 1,
+   "file": "build/probe/pixen-run/en_brute_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "en_ember",
+   "tool": "edit-pixen",
+   "seed": 8513,
+   "cost": 1,
+   "file": "build/probe/pixen-run/en_ember_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "bg_meadow",
+   "tool": "v2",
+   "seed": 8600,
+   "cost": 10,
+   "file": "build/probe/pixen-run/bg_meadow_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "bg_waste",
+   "tool": "v2",
+   "seed": 8701,
+   "cost": 10,
+   "file": "build/probe/pixen-run/bg_waste_v1.png",
+   "verdict": "approved; seed 8601 rejected - rim was empty"
+  },
+  {
+   "sheet": "bg_forest",
+   "tool": "v2",
+   "seed": 8602,
+   "cost": 10,
+   "file": "build/probe/pixen-run/bg_forest_v0.png",
+   "verdict": "approved"
+  },
+  {
+   "sheet": "bg_snow",
+   "tool": "v2",
+   "seed": 8703,
+   "cost": 10,
+   "file": "build/probe/pixen-run/bg_snow_v1.png",
+   "verdict": "approved festive rim; seed 8603 rejected"
+  },
+  {
+   "sheet": "bg_volcano",
+   "tool": "v2",
+   "seed": 8604,
+   "cost": 10,
+   "file": "build/probe/pixen-run/bg_volcano_v0.png",
+   "verdict": "approved lava ring; seed 8704 quiet variant rejected"
+  },
+  {
+   "sheet": "bg_night",
+   "tool": "v2",
+   "seed": 8605,
+   "cost": 10,
+   "file": "build/probe/pixen-run/bg_night_v0.png",
+   "verdict": "approved; one response lost to a dropped connection and resent"
+  },
+  {
+   "sheet": "icon",
+   "tool": "pixen",
+   "seed": 8950,
+   "cost": 1,
+   "file": "games/tower/icon.png",
+   "verdict": "approved: pixen at 208x208, a 1px transparent border to 210 (no resampling), a 16-colour indexed PNG at 3097 bytes; earlier attempts rejected - the old grey icon as reference dragged a muted palette, teal-core close-ups lacked green, and the 70-lattice round trip softened the grid"
+  },
+  {
+   "sheet": "bg_waste/bg_volcano",
+   "tool": "(fix, no charge)",
+   "seed": null,
+   "cost": 0,
+   "file": "games/tower/art/set-px-5/variants/",
+   "verdict": "the white service frame cropped from the v2 sources (10 px); the finishing re-run"
+  }
+ ],
+ "generations_charged": 81
+}

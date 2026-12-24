@@ -1,0 +1,1498 @@
+{
+ "set": "set-px-4",
+ "seed_base": 6000,
+ "quality": "fast",
+ "probe": [],
+ "sheets": {
+  "tower": [
+   {
+    "sheet": "tower",
+    "iteration": 1,
+    "seed": 6206,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Bold and simple shapes, flat colour fills: a top-down circular turret base sprite, a static steel disc seen directly from above, filling the frame with a narrow even margin, drawn on a plain flat magenta background. The disc is a clear bullseye: a flat steel grey plate in exactly two flat grey tones, a thin dark ink outline around the outer rim, and a glowing teal ring inset at the centre. Symmetrical, no shading gradients, every shape a flat colour with hard edges. Clean 16-bit pixel art on a crisp square pixel grid, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/tower_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": false,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   },
+   {
+    "sheet": "tower",
+    "iteration": 2,
+    "seed": 6006,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "# Prompt template: tower\n\nA template: the Parameters table is filled per asset set from `PIXELLAB.md`, every\n`{name}` in the body takes its row's value, and the result is the `description` of the\ncall under Pixellab call.\n\n## Parameters\n| Name | Value | Notes |\n|---|---|---|\n| tool | the call below | one attempt per sheet, retries on a failed check |\n| width | 32 | 26 is under the 1024 px area floor; placed centred in 26x26 |\n| height | 32 |  |\n| no_background | true |  |\n| palette | none | a forced palette returns black pictures (`PIXELLAB.md`); the finishing snap puts the pixels on the master palette |\n| init | `init/tower.png` | the local pass's picked picture on the sheet's canvas |\n| seed | seed_base + 6 | the render pass, base 8000; the local pass has its own line above |\n| kokon seed | 6006 | the local pass, quality `fast` |\n| kokon route | `generate_image` from the text | the text route first; the zone sketch when it keeps breaking the layout (`mvp.sketch_route: fallback`) |\n\n## Prompt body\nTop-down circular turret base sprite for a pixel-art tower defence game. Static steel disc seen directly from above, centered on transparent background.\n\nSILHOUETTE & ANATOMY:\n- Circular steel disc base with concentric glowing teal core ring inset at the center.\n- Clear bullseye / coin read: outer disc rim, flat metal plate, and glowing inner ring.\n- Symmetrical, clean 1px dark ink outline #290818 around the outer disc.\n- Top plate remains flat and clear (twin gun barrels are drawn dynamically over it in code).\n\nSTYLE: Top-down 16-bit pixel art, crisp pixel grid, flat color fills, hard edges, no anti-aliasing, no gradients, no drop shadows.\n\nPALETTE:\n- Outer disc & metal plates: steel mid #52718B, steel light #6A9DC5, steel shadow #395573, subtle steel shine highlight #ACC6E6\n- Central core ring: glowing teal #39BEBD\n- Outline: ink #290818\n\nFORMAT: {width}x{height} pixels, 1 static frame, centered on transparent background.\n\n## Sketch\n`art/mvp/sketches/tower.png` - the zone sketch of the MVP set (`games/tower/art/mvp/draw.py`),\nthe silhouette's parts in flat colour on magenta: the outline, the body, its lit top, its accent.\nThe sheet takes the sketch route when the text route keeps breaking the layout. Its legend, a\nline a colour - the colour, the part, what it becomes - is `mvp.legend` of this sheet in\n`sheets.json`.\n\n## Kokon prompt\nCall: `generate_image` from the text, quality `fast`, aspect 1:1, seed 6006.\n\n    Bold and simple shapes, flat colour fills: a top-down circular turret base sprite, a static steel disc seen directly from above, filling the frame with a narrow even margin, drawn on a plain flat magenta background. The disc is a clear bullseye: a flat steel grey plate in exactly two flat grey tones, a thin dark ink outline around the outer rim, and a glowing teal ring inset at the centre. Symmetrical, no shading gradients, every shape a flat colour with hard edges. Clean 16-bit pixel art on a crisp square pixel grid, no text.\n\n## Pixellab call\nOver the REST API (`.zcode/skills/pixellab-render/scripts/pixlab.py`); the init goes in the call as a data URL. No forced palette\n(`--color`): the finishing snap puts the pixels on the master palette.\n\n    python .zcode/skills/pixellab-render/scripts/pixlab.py pixflux --description-file <the body> --size 32x32 --init init/tower.png\n        --init-strength 300 --no-background --view \"high top-down\" --outline \"single color outline\"\n        --shading \"basic shading\" --detail \"low detail\" --seed 8006 --out variants/tower/v0.png --raw variants/tower/v0.json\n\n    # -> variants/tower/v0.png\n\n## Generation log\n| Date | Sheet | Generator | Seed | Prompt used |\n|---|---|---|---|---|\n| - | not generated | - | - | current body |",
+    "image": "C:/Users/vizbo/programming/work/tilt/tilt-a-tron/games/tower/art/set-px-4/kokon/iterations/tower_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 4,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "vision"
+   }
+  ],
+  "icons": [
+   {
+    "sheet": "icons",
+    "iteration": 1,
+    "seed": 6208,
+    "aspect": "2:1",
+    "quality": "fast",
+    "prompt": "Two distinct mechanical weapon icons for a pixel-art game, seen from above: a compact machine gun with a dark steel body, a red-hot muzzle tip, a grip and two cooling slits; a heavy cannon with a fat barrel, a wide breech block and a reinforced muzzle ring. Steel grey with light steel edges, a crisp dark ink outline around each. 2 separate items in one horizontal row, evenly spaced, all the same size, each centred in its own square slot, on a plain flat magenta background. Clean 16-bit pixel art on a crisp square pixel grid, flat colour fills, hard edges, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/icons_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 4,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "en_walk": [
+   {
+    "sheet": "en_walk",
+    "iteration": 1,
+    "seed": 6210,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Bold and simple shapes, flat colour fills: a top-down mechanical ant enemy seen from directly above, head pointing down, with pincer mandibles, a thorax and a segmented pointed abdomen, rusty carapace in mid rust with light rust highlights and dark rust shadows, six thin jointed mechanical legs spread symmetrically at the sides, two tiny white eye dots, drawn on a plain flat magenta background, a single object, centred, filling the frame with a narrow even margin, every shape a flat colour with hard edges and a crisp dark ink outline. Clean 16-bit pixel art on a crisp square pixel grid, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/en_walk_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "en_brute": [
+   {
+    "sheet": "en_brute",
+    "iteration": 1,
+    "seed": 6212,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Bold and simple shapes, flat colour fills: a top-down heavy armoured robot enemy seen from directly above, head pointing down, a massive broad round-shouldered machine hull covered in overlapping steel armour plates in steel grey with light worn plate edges and dark narrow seams, a horizontal glowing cyan visor slit across the head, two short thick piston legs peeking out from under the hull, drawn on a plain flat magenta background, a single object, centred, filling the frame with a narrow even margin, every shape a flat colour with hard edges and a crisp dark ink outline. Clean 16-bit pixel art on a crisp square pixel grid, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/en_brute_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 4,
+     "detail": 5
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "en_bomb": [
+   {
+    "sheet": "en_bomb",
+    "iteration": 1,
+    "seed": 6213,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Bold and simple shapes, flat colour fills: a top-down explosive bloated bug enemy seen from directly above, head pointing down, a bulbous nearly round sac body in rust and orange tones with a bold yellow-and-black diagonal hazard stripe across its back, a small head at the bottom with tiny stubby legs, a short fuse at the top with a small orange spark, drawn on a plain flat magenta background, a single object, centred, filling the frame with a narrow even margin, every shape a flat colour with hard edges and a crisp dark ink outline. Clean 16-bit pixel art on a crisp square pixel grid, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/en_bomb_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "fx_seed": [
+   {
+    "sheet": "fx_seed",
+    "iteration": 1,
+    "seed": 6214,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Bold and simple shapes, flat colour fills: the first frame of a pixel-art explosion, a small round white-hot core with a thin orange flame rim and a few short flame sparks, drawn on a plain flat magenta background, a single object, centred, filling the frame with a narrow even margin, every shape a flat colour with hard edges and a crisp dark ink outline. Clean 16-bit pixel art on a crisp square pixel grid, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/fx_seed_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "fx": [
+   {
+    "sheet": "fx",
+    "iteration": 1,
+    "seed": 6214,
+    "aspect": "3:1",
+    "quality": "fast",
+    "prompt": "Three small game effect sprites for a pixel-art game: a muzzle flash as a compact four-point starburst in white with gold flame tips; a larger muzzle flash burst in white and gold; a small cannon shell, a dark rounded projectile with a hot orange flame tail. A crisp dark ink outline where it helps the shape. 3 separate items in one horizontal row, evenly spaced, all the same size, each centred in its own square slot, on a plain flat magenta background. Clean 16-bit pixel art on a crisp square pixel grid, flat colour fills, hard edges, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/fx_strip_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "base": [
+   {
+    "sheet": "base",
+    "iteration": 1,
+    "seed": 6307,
+    "aspect": "23:10",
+    "quality": "fast",
+    "prompt": "Turn this flat layout sketch into a top-down steel weapon-rack plate for a gun turret in 16-bit pixel art: one wide low plate of mid steel grey with a light steel bevel along its top edge and a dark shadow along its bottom edge, a few dark rivets on the middle column and at both ends, two rectangular window holes shown as magenta and two thin horizontal slots above them shown as magenta, all four left empty. Keep the magenta background flat and unchanged, and keep every shape exactly where the sketch has it and the same size. Clean 16-bit pixel art on a crisp square pixel grid, flat colour fills, hard edges, a crisp dark ink outline around every shape, no text. Keep the composition and the subjects unchanged.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/base_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "edits": [],
+    "judge": "agent"
+   },
+   {
+    "sheet": "base",
+    "iteration": 2,
+    "seed": 6107,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "# Prompt template: base\n\nA template: the Parameters table is filled per asset set from `PIXELLAB.md`, every\n`{name}` in the body takes its row's value, and the result is the `description` of the\ncall under Pixellab call.\n\nThe bracket is baked into every background at (70, 184) by the finishing (`bake` in\n`picks.json`); the game draws only the window contents over it. The sheet carries two\nweapon windows (27x19 at (83, 197) and (122, 197) on the 233 canvas) and two indicator\nslots (26x4 at (83, 188) and (122, 188)); the finishing's `fills` paint the openings\nflat so the bake leaves holes the game draws into, and the hand overlay\n(`hand/base.png`) cuts them on exact game pixels.\n\n## Parameters\n| Name | Value | Notes |\n|---|---|---|\n| tool | the call below | one attempt per sheet, retries on a failed check |\n| width | 92 | `{frames}` x `{cell}`, one row |\n| height | 40 |  |\n| no_background | true |  |\n| palette | none | a forced palette returns black pictures (`PIXELLAB.md`); the finishing snap puts the pixels on the master palette |\n| init | `init/base.png` | the local pass's picked picture on the sheet's canvas |\n| seed | seed_base + 7 | the render pass, base 8000; the local pass has its own line above |\n| kokon seed | 6107 | the local pass, quality `fast` |\n| kokon route | `edit_image` of the zone sketch | the sketch route from the first call (`mvp.sketch_route: always` in the manifest) |\n\n## Prompt body\nTop-down steel weapon-rack plate for a gun turret in 16-bit pixel art: one wide low\nplate of mid steel grey with a light steel bevel along its top edge and a dark shadow\nalong its bottom edge, a few dark rivets on the middle column and at both ends, two\nrectangular window holes (27x19 game px at x 83 and x 122, y 197) and two thin\nhorizontal indicator slots (26x4 game px at y 188) above them, all four left empty.\nSILHOUETTE: a single flat plate rounded at the corners, shaped to the bottom chord of\nthe round screen; the openings are cut clean through.\n\nSTYLE: Top-down 16-bit pixel art, crisp pixel grid, flat color fills, hard edges, no\nanti-aliasing, no gradients, no ambient drop shadows.\n\nPALETTE: steel mid #52718B, steel light bevels #6A9DC5, steel shadow #395573, dark\nplate accents #414441, warm dark recesses #4A2831, outline #290818.\n\nFORMAT: {width}x{height} pixels, 1 static frame, centred on transparent background.\n\n## Sketch\n`art/mvp/sketches/base.png` - the zone sketch of the MVP set (`games/tower/art/mvp/draw.py`), flat colour blocks on\nthe game's geometry. The rack's zones: the plate, its outline, the two indicator slots, the two open windows. Its\nlegend, a line a colour - the colour, the zone, what it becomes - is `mvp.legend` of this sheet in `sheets.json`;\nevery sentence of the prompt body that says what a zone becomes has a line there.\n\n## Kokon prompt\nCall: `edit_image` of the zone sketch `art/mvp/sketches/base.png`, quality `fast`, aspect 1:1, seed 6107.\n\n    Turn this flat layout sketch into a top-down steel weapon-rack plate for a gun turret in 16-bit pixel art: one wide low plate of mid steel grey with a light steel bevel along its top edge and a dark shadow along its bottom edge, a few dark rivets on the middle column and at both ends, two rectangular window holes shown as magenta and two thin horizontal slots above them shown as magenta, all four left empty. Keep the magenta background flat and unchanged, and keep every shape exactly where the sketch has it and the same size. Clean 16-bit pixel art on a crisp square pixel grid, flat colour fills, hard edges, a crisp dark ink outline around every shape, no text. Keep the composition and the subjects unchanged.\n\n## Pixellab call\nOver the REST API (`.zcode/skills/pixellab-render/scripts/pixlab.py`); the init goes in the call as a data URL. No forced palette\n(`--color`): the finishing snap puts the pixels on the master palette.\n\n    python .zcode/skills/pixellab-render/scripts/pixlab.py pixflux --description-file <the body> --size 92x40 --init init/base.png\n        --init-strength 300 --no-background --view \"high top-down\" --outline \"single color outline\"\n        --shading \"basic shading\" --detail \"low detail\" --seed 8007 --out variants/base/v0.png --raw variants/base/v0.json\n\n    # -> variants/base/v0.png\n\n## Generation log\n| Date | Sheet | Generator | Seed | Prompt used |\n|---|---|---|---|---|\n| - | not generated | - | - | current body |",
+    "image": "C:/Users/vizbo/programming/work/tilt/tilt-a-tron/games/tower/art/set-px-4/kokon/iterations/base_i2_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 4,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "edits": [],
+    "judge": "vision"
+   },
+   {
+    "sheet": "base",
+    "iteration": 3,
+    "seed": 6307,
+    "aspect": "23:10",
+    "quality": "fast",
+    "prompt": "Turn this flat layout sketch into a top-down steel weapon-rack plate for a gun turret in 16-bit pixel art: one wide low plate of mid steel grey with a light steel bevel along its top edge and a dark shadow along its bottom edge, a few dark rivets on the middle column and at both ends, two rectangular window holes shown as magenta and two thin horizontal slots above them shown as magenta, all four left empty. Keep the magenta background flat and unchanged, and keep every shape exactly where the sketch has it and the same size. Clean 16-bit pixel art on a crisp square pixel grid, flat colour fills, hard edges, a crisp dark ink outline around every shape, no text. Keep the composition and the subjects unchanged.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/base_i3_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "the sketch was redrawn twice with the geometry: the indicator slots are 5 rows tall now, two rows lower - 4 rows of plate between the plate's top edge and the slots; the game's pip drawing was aligned to the slot rows in the same change",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "icon": [
+   {
+    "sheet": "icon",
+    "iteration": 1,
+    "seed": 6315,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Turn this flat layout sketch into a polished launcher icon in 16-bit pixel art: an opaque deep green circular badge with a soft lighter crescent on its upper left and a thin dark outline, a white ring, a teal disc inside it, and on the disc a single cannon turret seen from above pointing up: a round dark steel body and one long steel barrel with a lighter left edge, a darker right edge and a wide dark muzzle brake with two slots at the top. Refined and clean, bold, readable at a glance. Keep every shape exactly where the sketch has it and the same size; the magenta corners stay flat magenta. Crisp square pixel grid, flat colour fills, hard edges, a crisp dark ink outline around every shape, high contrast, no text. Keep the composition and the subjects unchanged.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/icon_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 4,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "en_run": [
+   {
+    "sheet": "en_run",
+    "iteration": 1,
+    "seed": 6211,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Bold and simple shapes, flat colour fills: a top-down fast fly enemy seen from directly above, head pointing down, a small streamlined fly in black and gray tones, a round plump dark-gray thorax with a lighter gray back plate and a pale gray sheen stripe along the spine, a compact head with two large pale compound eyes touching at the front, two broad pale wings spread wide to the sides angled backwards for speed, thin dark legs tucked beneath the body, drawn on a plain flat magenta background, a single object, centred, filling the frame with a narrow even margin, every shape a flat colour with hard edges and a crisp dark ink outline. Clean 16-bit pixel art on a crisp square pixel grid, no text.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/en_run_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 4,
+     "orientation": 4,
+     "composition": 4,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "barrel": [
+   {
+    "sheet": "barrel",
+    "iteration": 1,
+    "seed": 6316,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Turn this flat layout sketch into a top-down cannon barrel sprite for a pixel-art game: a round dark steel breech and one straight steel barrel pointing up out of it, with a light left edge, a dark right edge and a dark muzzle brake with two slots at the tip. Keep the magenta background flat and unchanged, and keep every shape exactly where the sketch has it and the same size, the barrel perfectly straight and centred on the vertical line through the middle. Clean 16-bit pixel art on a crisp square pixel grid, flat colour fills, hard edges, a crisp dark ink outline around every shape, no text. Keep the composition and the subjects unchanged.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/barrel_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "the 256x256 sketch rejected the call twice; the call ran on a 512x512 nearest-neighbour copy of the sketch (a build/ scratch file)",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "edits": [],
+    "judge": "agent"
+   },
+   {
+    "sheet": "barrel",
+    "iteration": 2,
+    "seed": 6316,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "Turn this flat layout sketch into a top-down cannon barrel sprite for a pixel-art game: a round dark steel breech and one straight steel barrel pointing up out of it, with a light left edge, a dark right edge and a dark muzzle brake with two slots at the tip. Keep the magenta background flat and unchanged, and keep every shape exactly where the sketch has it and the same size, the barrel perfectly straight and centred on the vertical line through the middle. Clean 16-bit pixel art on a crisp square pixel grid, flat colour fills, hard edges, a crisp dark ink outline around every shape, no text. Keep the composition and the subjects unchanged.",
+    "image": "games/tower/art/set-px-4/kokon/iterations/barrel_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "the sketch itself was redrawn (the barrel is now 4 units wide and symmetric about x = 16, with a lit left and a shaded right edge); the call ran on a 512-unit nearest-neighbour copy of art/mvp/sketches/barrel.png, made on the fly (the model rejects the 256-unit sketch; not kept)",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "edits": [],
+    "judge": "agent"
+   }
+  ],
+  "bg_meadow": [
+   {
+    "sheet": "bg_meadow",
+    "iteration": 1,
+    "seed": 6400,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_meadow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_meadow_i1_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_meadow",
+    "iteration": 2,
+    "seed": 6400,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_meadow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_meadow_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_meadow",
+    "iteration": 3,
+    "seed": 6400,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_meadow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_meadow_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_meadow",
+    "iteration": 4,
+    "seed": 6400,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_meadow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_meadow_i3_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_meadow",
+    "iteration": 5,
+    "seed": 6400,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_meadow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_meadow_i3_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_meadow",
+    "iteration": 6,
+    "seed": 6400,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_meadow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_meadow_i4_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_meadow",
+    "iteration": 7,
+    "seed": 6400,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_meadow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_meadow_i5_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "judge": "agent"
+   }
+  ],
+  "bg_waste": [
+   {
+    "sheet": "bg_waste",
+    "iteration": 1,
+    "seed": 6401,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_waste.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_waste_i1_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_waste",
+    "iteration": 2,
+    "seed": 6401,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_waste.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_waste_i1_raw-2.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_waste",
+    "iteration": 3,
+    "seed": 6401,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_waste.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_waste_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_waste",
+    "iteration": 4,
+    "seed": 6401,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_waste.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_waste_i2_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_waste",
+    "iteration": 5,
+    "seed": 6401,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_waste.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_waste_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_waste",
+    "iteration": 6,
+    "seed": 6401,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_waste.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_waste_i3_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_waste",
+    "iteration": 7,
+    "seed": 6401,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_waste.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_waste_i4_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "judge": "agent"
+   }
+  ],
+  "bg_forest": [
+   {
+    "sheet": "bg_forest",
+    "iteration": 1,
+    "seed": 6402,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_forest.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_forest_i1_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_forest",
+    "iteration": 2,
+    "seed": 6402,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_forest.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_forest_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_forest",
+    "iteration": 3,
+    "seed": 6402,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_forest.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_forest_i2_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_forest",
+    "iteration": 4,
+    "seed": 6402,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_forest.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_forest_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_forest",
+    "iteration": 5,
+    "seed": 6402,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_forest.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_forest_i3_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_forest",
+    "iteration": 6,
+    "seed": 6402,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_forest.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_forest_i3_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_forest",
+    "iteration": 7,
+    "seed": 6402,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_forest.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_forest_i4_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "judge": "agent"
+   }
+  ],
+  "bg_snow": [
+   {
+    "sheet": "bg_snow",
+    "iteration": 1,
+    "seed": 6403,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_snow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_snow_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_snow",
+    "iteration": 2,
+    "seed": 6403,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_snow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_snow_i2_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_snow",
+    "iteration": 3,
+    "seed": 6403,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_snow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_snow_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_snow",
+    "iteration": 4,
+    "seed": 6403,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_snow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_snow_i3_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_snow",
+    "iteration": 5,
+    "seed": 6403,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_snow.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_snow_i4_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "judge": "agent"
+   }
+  ],
+  "bg_volcano": [
+   {
+    "sheet": "bg_volcano",
+    "iteration": 1,
+    "seed": 6404,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_volcano.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_volcano_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_volcano",
+    "iteration": 2,
+    "seed": 6404,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_volcano.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_volcano_i2_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_volcano",
+    "iteration": 3,
+    "seed": 6404,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_volcano.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_volcano_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_volcano",
+    "iteration": 4,
+    "seed": 6404,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_volcano.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_volcano_i3_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_volcano",
+    "iteration": 5,
+    "seed": 6404,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_volcano.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_volcano_i3_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_volcano",
+    "iteration": 6,
+    "seed": 6404,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_volcano.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_volcano_i4_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_volcano",
+    "iteration": 7,
+    "seed": 6404,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_volcano.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_volcano_i5_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "judge": "agent"
+   }
+  ],
+  "bg_night": [
+   {
+    "sheet": "bg_night",
+    "iteration": 1,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_night",
+    "iteration": 2,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i2_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_night",
+    "iteration": 3,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i2_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_night",
+    "iteration": 4,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i3_raw-1.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_night",
+    "iteration": 5,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i3_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_night",
+    "iteration": 6,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i4_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_night",
+    "iteration": 7,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i5_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [
+     "superseded draft"
+    ],
+    "remedy": "superseded",
+    "verdict": "pass",
+    "pick": false,
+    "route": "layout",
+    "judge": "agent"
+   },
+   {
+    "sheet": "bg_night",
+    "iteration": 8,
+    "seed": 6405,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "the updated body of bg_night.md (decorated calm disc, ground-tone rim, no HUD band, plain rack area)",
+    "image": "kokon/iterations\\bg_night_i6_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 5,
+     "orientation": 5,
+     "composition": 5,
+     "palette": 5,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "layout",
+    "judge": "agent"
+   }
+  ],
+  "en_ember": [
+   {
+    "sheet": "en_ember",
+    "iteration": 1,
+    "seed": 6213,
+    "aspect": "1:1",
+    "quality": "fast",
+    "prompt": "# Prompt template: en_ember\n\nA template: the Parameters table is filled per asset set from `PIXELLAB.md`, every\n`{name}` in the body takes its row's value, and the result is the `description` of the\ncall under Pixellab call.\n\n## Parameters\n| Name | Value | Notes |\n|---|---|---|\n| tool | the call below | one attempt per sheet, retries on a failed check |\n| width | 32 | a strip of 96 does not align to the 24px cells; one posed 32x32 sprite, then the frames are placed into the cells |\n| height | 32 | the pose canvas; the frames come back on the same canvas |\n| cell | 24 |  |\n| frames | 4 |  |\n| no_background | true |  |\n| palette | none | a forced palette returns black pictures (`PIXELLAB.md`); the finishing snap puts the pixels on the master palette |\n| init | `init/en_ember.png` | the local pass's picked picture on the sheet's canvas |\n| seed | seed_base + 13 | the render pass, base 8200 on this set; the local pass has its own line above |\n| kokon seed | 6213 | the local pass, quality `fast` |\n| kokon route | `generate_image` from the text | the text route first; the zone sketch when it keeps breaking the layout (`mvp.sketch_route: fallback`) |\n\n## Prompt body\nTop-down ember beetle enemy sprite for a pixel-art tower defence game. A smouldering\ncoal bug seen directly from above, facing downwards, centred on transparent background.\n\nSILHOUETTE & ANATOMY:\n- A dark round coal shell, near-black, with a smooth ink outline.\n- Four short hot cracks in the shell, radiating from the centre like spokes: north,\n  south, east and west.\n- A hot glowing core at the shell's centre, the brightest spot.\n- Six thin jointed legs, three a side, spread from under the shell.\n- Two tiny white eye dots at the body's front edge (south).\n- Clean 1px dark ink outline around the shell.\n\nANIMATION ({frames}-frame scuttle cycle, horizontal sprite sheet):\n- Frames 0-1 (scuttle loop): the six legs step in counter-phase, alternating; the shell\n  holds steady; the cracks stay dim orange.\n- Frames 2-3 (charged state): the cracks flare bright hot yellow-orange, the core\n  goes white-hot at its centre, about to burst.\n\nSTYLE: Top-down 16-bit pixel art, crisp pixel grid, flat color fills, hard edges, no anti-aliasing, no gradients, no glow bloom.\n\nPALETTE:\n- Shell: near-black coal #414441, legs warm dark #4A2831\n- Cracks: smouldering orange #FF7D00, flaring fire #FFA539\n- Core: hot yellow #FFEA4A, white-hot centre #FFFFFF\n- Eyes: white dots #FFFFFF\n- Outline: ink #290818\n\nFORMAT: Sprite sheet of {frames} equal {cell}x{cell} frames in a single row ({width}x{height} total sheet), transparent background.\n\n## Sketch\n`art/mvp/sketches/en_ember.png` - the zone sketch of the MVP set (`games/tower/art/mvp/draw.py`),\nthe silhouette's parts in flat colour on magenta: the outline, the shell, the cracks,\nthe core, the legs, the eyes. The sheet takes the sketch route when the text route\nkeeps breaking the layout. Its legend, a line a colour - the colour, the part, what it\nbecomes - is `mvp.legend` of this sheet in `sheets.json`.\n\n## Kokon prompt\nCall: `generate_image` from the text, quality `fast`, aspect 1:1, seed 6213.\n\n    Bold and simple shapes, flat colour fills: a top-down smouldering coal beetle, a dark round shell seen directly from above with six thin legs sticking out at the sides, filling the frame with a narrow even margin, drawn on a plain flat magenta background. Four short hot orange cracks radiate from the shell's centre like spokes, a glowing hot yellow core sits at the centre, two tiny white eye dots sit side by side at the shell's front edge at the bottom of the picture, a thin dark ink outline wraps the shell. Symmetrical, no shading gradients, every shape a flat colour with hard edges. Clean 16-bit pixel art on a crisp square pixel grid, no text.\n\n## Pixellab call\nOver the REST API (`.zcode/skills/pixellab-render/scripts/pixlab.py`); the init goes in the call as a data URL. No forced palette\n(`--color`): the finishing snap puts the pixels on the master palette.\n\n    python .zcode/skills/pixellab-render/scripts/pixlab.py pixflux --description-file <the body> --size 32x32 --init init/en_ember.png\n        --init-strength 300 --no-background --view \"high top-down\" --outline \"single color outline\"\n        --shading \"basic shading\" --detail \"low detail\" --seed 8213 --out variants/en_ember/v0.png --raw variants/en_ember/v0.json\n\n    # -> variants/en_ember/v0.png: the pose, the sprite route\n\n\n    python .zcode/skills/pixellab-render/scripts/pixlab.py animate --first-frame variants/en_ember/v0.png --description-file <the body's motion>\n        --frames 8 --direction south --view \"high top-down\" --subject <the body's subject>\n        --pose <the body's stance> --seed 8253 --out-dir variants/en_ember/clip0 --wait 480\n    # -> variants/en_ember/clip0/: the input and eight frames; the finishing keeps the ones that pass\n    #    the cycle checks\n\n## Generation log\n| Date | Sheet | Generator | Seed | Prompt used |\n|---|---|---|---|---|\n| - | not generated | - | - | current body |",
+    "image": "C:/Users/vizbo/programming/work/tilt/tilt-a-tron/games/tower/art/set-px-4/kokon/iterations/en_ember_i1_raw.png",
+    "checks_ok": null,
+    "checks": null,
+    "eye": {
+     "identity": 4,
+     "orientation": 5,
+     "composition": 4,
+     "palette": 4,
+     "detail": 4
+    },
+    "defects": [],
+    "remedy": "",
+    "verdict": "pass",
+    "pick": true,
+    "route": "generate",
+    "edits": [],
+    "judge": "vision"
+   }
+  ]
+ }
+}

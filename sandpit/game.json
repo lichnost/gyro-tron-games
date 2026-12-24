@@ -1,0 +1,14 @@
+{
+  "id": "sandpit",
+  "name": "SANDPIT",
+  "author": "Gyro-Tron",
+  "version": 1,
+  "api_major": 1,
+  "api_minor": 4,
+  "status": "dev",
+  "accent": [
+    232,
+    180,
+    80
+  ]
+}

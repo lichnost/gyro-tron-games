@@ -1,0 +1,43 @@
+# The tools row: each chip answers a tap with its mode, stone pours where it is put
+# and never moves, erase takes grains away. The golden pins the row with WATER lit.
+target sandpit
+title The tools row answers a tap
+
+wait 0.6
+dbg "settle 4000"
+tap 197 391
+expect_log "sandpit_state mode=water"
+dbg "stats"
+expect_log "sandpit_state grains=900 .* mode=water"
+tap 269 391
+expect_log "sandpit_state mode=stone"
+dbg "stats"
+expect_log "sandpit_state grains=900 sand=900 water=0 stone=0 .* mode=stone"
+shot tools.png
+golden tools.png
+
+# Stone holds: pour some against the upper right, settle, count, tip the jar - the
+# count and the rock do not move.
+touch 320 130
+wait 0.8
+release
+dbg "stats"
+expect_log "sandpit_state grains=\d+ .* stone=[1-9]\d*"
+dbg "settle 6000"
+turn 45
+dbg "settle 6000"
+dbg "stats"
+expect_log "sandpit_state grains=\d+ .* stone=[1-9]\d* awake=0 .*"
+turn 0
+dbg "settle 4000"
+
+# Erase takes grains away, and what is left still checks out.
+tap 341 391
+expect_log "sandpit_state mode=erase"
+touch 233 430
+wait 0.8
+release
+dbg "stats"
+expect_log "sandpit_state grains=[1-9]\d* .* mode=erase"
+dbg "check"
+expect_log "sandpit_check ok"

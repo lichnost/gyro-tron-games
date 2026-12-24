@@ -1,0 +1,36 @@
+# The shake: a PWR click kicks every grain awake, a tipped jar's heap answers a real
+# turn, and everything settles back to sleep with nothing lost.
+target sandpit
+title The shake wakes the jar, and it settles back
+
+wait 0.6
+dbg "settle 6000"
+dbg "stats"
+expect_log "sandpit_state grains=900 .* awake=0"
+
+# The click is the shake.
+button b 0.05
+dbg "stats"
+expect_log "sandpit_state grains=900 .* awake=[1-9]\d*"
+dbg "settle 8000"
+dbg "stats"
+expect_log "sandpit_state grains=900 sand=900 water=0 stone=0 awake=0"
+dbg "check"
+expect_log "sandpit_check ok"
+
+# A real turn of the pull wakes a sleeping heap; the heap flows downhill; sleep again.
+turn 45
+wait 0.4
+dbg "stats"
+expect_log "sandpit_state grains=900 .* awake=[1-9]\d* .* tilt=-?\d+,-?\d+"
+dbg "settle 8000"
+dbg "stats"
+expect_log "sandpit_state grains=900 .* awake=0"
+dbg "com"
+expect_log "sandpit_com sand=[1-9][\d.]*,[\d.]+,900"
+shot tipped.png
+golden tipped.png
+turn 0
+dbg "settle 8000"
+dbg "check"
+expect_log "sandpit_check ok"

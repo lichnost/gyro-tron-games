@@ -1,0 +1,412 @@
+{
+ "bg_meadow": {
+  "file": "variants/bg_meadow/v0.png",
+  "rendered": true,
+  "bake": [
+   {
+    "sheet": "base",
+    "at": [
+     70,
+     184
+    ],
+    "fills": [
+     [
+      13,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      52,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      13,
+      5,
+      26,
+      5,
+      "ink"
+     ],
+     [
+      52,
+      5,
+      26,
+      5,
+      "ink"
+     ]
+    ]
+   },
+   {
+    "sheet": "tower",
+    "at": [
+     103,
+     151
+    ]
+   }
+  ]
+ },
+ "bg_waste": {
+  "file": "variants/bg_waste/v0.png",
+  "rendered": true,
+  "bake": [
+   {
+    "sheet": "base",
+    "at": [
+     70,
+     184
+    ],
+    "fills": [
+     [
+      13,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      52,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      13,
+      5,
+      26,
+      5,
+      "ink"
+     ],
+     [
+      52,
+      5,
+      26,
+      5,
+      "ink"
+     ]
+    ]
+   },
+   {
+    "sheet": "tower",
+    "at": [
+     103,
+     151
+    ]
+   }
+  ]
+ },
+ "bg_forest": {
+  "file": "variants/bg_forest/v0.png",
+  "rendered": true,
+  "bake": [
+   {
+    "sheet": "base",
+    "at": [
+     70,
+     184
+    ],
+    "fills": [
+     [
+      13,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      52,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      13,
+      5,
+      26,
+      5,
+      "ink"
+     ],
+     [
+      52,
+      5,
+      26,
+      5,
+      "ink"
+     ]
+    ]
+   },
+   {
+    "sheet": "tower",
+    "at": [
+     103,
+     151
+    ]
+   }
+  ]
+ },
+ "bg_snow": {
+  "file": "variants/bg_snow/v0.png",
+  "rendered": true,
+  "bake": [
+   {
+    "sheet": "base",
+    "at": [
+     70,
+     184
+    ],
+    "fills": [
+     [
+      13,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      52,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      13,
+      5,
+      26,
+      5,
+      "ink"
+     ],
+     [
+      52,
+      5,
+      26,
+      5,
+      "ink"
+     ]
+    ]
+   },
+   {
+    "sheet": "tower",
+    "at": [
+     103,
+     151
+    ]
+   }
+  ]
+ },
+ "bg_volcano": {
+  "file": "variants/bg_volcano/v0.png",
+  "rendered": true,
+  "bake": [
+   {
+    "sheet": "base",
+    "at": [
+     70,
+     184
+    ],
+    "fills": [
+     [
+      13,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      52,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      13,
+      5,
+      26,
+      5,
+      "ink"
+     ],
+     [
+      52,
+      5,
+      26,
+      5,
+      "ink"
+     ]
+    ]
+   },
+   {
+    "sheet": "tower",
+    "at": [
+     103,
+     151
+    ]
+   }
+  ]
+ },
+ "bg_night": {
+  "file": "variants/bg_night/v0.png",
+  "rendered": true,
+  "bake": [
+   {
+    "sheet": "base",
+    "at": [
+     70,
+     184
+    ],
+    "fills": [
+     [
+      13,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      52,
+      13,
+      27,
+      19,
+      "warm_dark"
+     ],
+     [
+      13,
+      5,
+      26,
+      5,
+      "ink"
+     ],
+     [
+      52,
+      5,
+      26,
+      5,
+      "ink"
+     ]
+    ]
+   },
+   {
+    "sheet": "tower",
+    "at": [
+     103,
+     151
+    ]
+   }
+  ]
+ },
+ "tower": {
+  "file": "variants/tower/v1.png"
+ },
+ "barrel": {
+  "file": {
+   "path": "variants/barrel/v0.png",
+   "fill": 22
+  },
+  "fill": 22
+ },
+ "base": {
+  "file": "variants/base/v1.png"
+ },
+ "icons": {
+  "file": "variants/icons/v0.png"
+ },
+ "en_walk": {
+  "frames": [
+   "variants/en_walk/clip0/frame_00.png",
+   "variants/en_walk/clip0/frame_01.png",
+   "variants/en_walk/clip0/frame_06.png",
+   "variants/en_walk/clip0/frame_07.png"
+  ]
+ },
+ "en_run": {
+  "frames": [
+   "variants/en_run/clip0/frame_01.png",
+   "variants/en_run/clip0/frame_02.png",
+   "variants/en_run/clip0/frame_06.png"
+  ]
+ },
+ "en_brute": {
+  "frames": [
+   "variants/en_brute/clip0/frame_00.png",
+   "variants/en_brute/clip0/frame_01.png",
+   "variants/en_brute/clip0/frame_07.png",
+   "variants/en_brute/clip0/frame_08.png"
+  ]
+ },
+ "en_ember": {
+  "frames": [
+   "variants/en_ember/clip1/frame_00.png",
+   "variants/en_ember/clip1/frame_01.png",
+   "variants/en_ember/clip1/frame_03.png",
+   "variants/en_ember/clip1/frame_04.png"
+  ]
+ },
+ "fx": {
+  "explosion": [
+   {
+    "path": "variants/fx/seed_v0.png",
+    "fill": 6
+   },
+   {
+    "path": "variants/fx/seed_v0.png",
+    "fill": 9
+   },
+   {
+    "path": "variants/fx/seed_v0.png",
+    "fill": 12
+   },
+   {
+    "path": "variants/fx/seed_v0.png",
+    "fill": 15
+   },
+   {
+    "path": "variants/fx/seed_v0.png",
+    "fill": 17
+   },
+   {
+    "path": "variants/fx/seed_v0.png",
+    "fill": 18
+   }
+  ],
+  "flash": [
+   {
+    "path": "variants/fx/strip_v0.png",
+    "crop": [
+     0,
+     0,
+     20,
+     20
+    ],
+    "fill": 9
+   },
+   {
+    "path": "variants/fx/strip_v0.png",
+    "crop": [
+     20,
+     0,
+     40,
+     20
+    ],
+    "fill": 9
+   }
+  ],
+  "shell": {
+   "path": "variants/fx/strip_v0.png",
+   "crop": [
+    40,
+    0,
+    60,
+    20
+   ],
+   "fill": 8
+  }
+ },
+ "icon": {
+  "file": "kokon/icon.png"
+ }
+}

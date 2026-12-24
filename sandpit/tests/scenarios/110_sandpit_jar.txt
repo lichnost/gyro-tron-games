@@ -1,0 +1,33 @@
+# The jar itself: the opening rain settles, a finger pours water into it, and the
+# water levels in the dips. The goldens pin the settled jar before and after.
+target sandpit
+title The jar, and a finger pouring water
+
+wait 0.6
+dbg "settle 6000"
+dbg "stats"
+expect_log "sandpit_state grains=900 sand=900 water=0 stone=0 awake=0"
+dbg "check"
+expect_log "sandpit_check ok"
+dbg "com"
+expect_log "sandpit_com sand=-?\d+\.\d,-?\d+\.\d,900"
+shot settled.png
+golden settled.png
+
+# A finger holds water into the jar's upper left, then the pool settles.
+dbg "mode water"
+expect_log "sandpit_state mode=water"
+touch 140 150
+wait 1.2
+release
+dbg "mode sand"
+expect_log "sandpit_state mode=sand"
+dbg "stats"
+expect_log "sandpit_state grains=\d+ sand=900 water=\d+ stone=0"
+dbg "settle 6000"
+dbg "level"
+expect_log "sandpit_level worst=\d+"
+dbg "check"
+expect_log "sandpit_check ok"
+shot pooled.png
+golden pooled.png

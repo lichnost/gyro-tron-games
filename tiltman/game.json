@@ -1,0 +1,9 @@
+{
+  "id": "tiltman",
+  "name": "TILTMAN",
+  "author": "Gyro-Tron",
+  "version": 8,
+  "api_major": 1,
+  "api_minor": 5,
+  "accent": [255, 214, 10]
+}

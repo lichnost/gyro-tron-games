@@ -1,0 +1,63 @@
+{
+  "summary": {
+    "meta": ["background", "game"],
+    "canvas": "single",
+    "caption": "A 1024x1024 square sheet (the game's 233x233 canvas scaled x4.4) of a top-down tower-defence ground, the wasteland biome, seen from directly above at flat noon. The field is a circle of radius 111 centred on the canvas; the ground detail sits near its rim and darkens into a cool vignette at its edge. Flat, even, low-contrast dry-ground texture: the centre field is the sparsest, material concentrates in the rim bands, the top band (the HUD row) and the bottom-centre rack area stay flat base fill. Colour noise, not objects - nothing may form a shape a sprite could be mistaken for. Hard edges, flat fills, no anti-aliasing, no gradients beyond the vignette."
+  },
+  "items": [
+    {
+      "label": "object",
+      "caption": "Flat sand base in #CDAA8B with very low-contrast #8B8D52 and #FFBE83 mottling, covering the whole sheet.",
+      "bbox": [-512, -512, 512, 512]
+    },
+    {
+      "label": "object",
+      "caption": "The HUD row - this top band stays flat base fill, no strokes, no marks of any kind.",
+      "bbox": [-512, -512, -433, 512]
+    },
+    {
+      "label": "object",
+      "caption": "The ammo-rack bracket area - this bottom-centre box stays flat base fill, no strokes, no marks of any kind.",
+      "bbox": [297, -204, 472, 200]
+    },
+    {
+      "label": "object",
+      "caption": "A faint circular trampled patch in #8B8D52 under the tower pivot, soft edges, no outline.",
+      "bbox": [121, -81, 297, 77]
+    },
+    {
+      "label": "object",
+      "caption": "Top rim band: sparse dry-grass strokes in #8B8D52, cracked-soil patches in #FFBE83 and #A44800, and a few small flat rust studs in #A44800 - flat colour noise, no shapes.",
+      "bbox": [-398, -319, -222, 314]
+    },
+    {
+      "label": "object",
+      "caption": "Left rim band: the same sparse dry-grass strokes, cracked-soil patches and rust studs as the top rim band - flat colour noise, no shapes.",
+      "bbox": [-222, -433, 138, -319]
+    },
+    {
+      "label": "object",
+      "caption": "Right rim band: the same sparse dry-grass strokes, cracked-soil patches and rust studs as the top rim band - flat colour noise, no shapes.",
+      "bbox": [-222, 323, 138, 437]
+    },
+    {
+      "label": "object",
+      "caption": "Bottom-left rim band beside the rack: the same sparse strokes and patches, thinning toward the bottom centre - flat colour noise, no shapes.",
+      "bbox": [138, -389, 385, -204]
+    },
+    {
+      "label": "object",
+      "caption": "Bottom-right rim band beside the rack: the same sparse strokes and patches, thinning toward the bottom centre - flat colour noise, no shapes.",
+      "bbox": [138, 209, 385, 393]
+    },
+    {
+      "label": "object",
+      "caption": "A soft vignette of #181C39 darkening toward the round rim, strongest in the outer ~20 px of the circle, the centre untouched.",
+      "bbox": [-512, -512, 512, 512]
+    }
+  ],
+  "bbox_coord_space": "abs_centralized",
+  "bbox_format": "yxyx",
+  "width": 1024,
+  "height": 1024
+}

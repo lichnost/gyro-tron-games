@@ -1,0 +1,14 @@
+{
+  "id": "tower",
+  "name": "TOWER",
+  "author": "Gyro-Tron",
+  "version": 1,
+  "status": "production",
+  "api_major": 1,
+  "api_minor": 9,
+  "accent": [
+    70,
+    200,
+    90
+  ]
+}
