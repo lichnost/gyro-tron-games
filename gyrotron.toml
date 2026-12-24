@@ -1,0 +1,2 @@
+# Where the game folders are, relative to this file.
+games = "."
