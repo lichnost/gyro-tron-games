@@ -15,7 +15,6 @@ static const uint8_t RL_LADDER_CHARGE[] = {1, 2, 1, 2, 1, 2, 3, 3, 3};
 static const uint8_t RL_LADDER_TOP[] = {2, 2, 1, 1, 1, 1};
 static const uint8_t RL_LADDER_REFILL[] = {3, 1, 2};
 #define RL_LADDER_RUNGS_ALL (int)(sizeof RL_LADDER_CHARGE + sizeof RL_LADDER_TOP + sizeof RL_LADDER_REFILL)
-static const uint8_t RL_HARD_LEVEL[RL_TRACKS] = {3, 1, 2, 4};
 
 static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 static uint32_t down(uint32_t v) { return v > RL_STEP_MS ? v - RL_STEP_MS : 0; }

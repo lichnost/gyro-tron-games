@@ -109,7 +109,9 @@ static void seg(int y, int a, int b, uint8_t col) {
     if (b > a) T->canvas_fill_rect(g.cv, a, y, b - a, 1, col);
 }
 
+#if RL_AUTOPLAY
 static float clampf2(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+#endif
 
 static uint8_t col(uint32_t rgb) { return T->canvas_color(g.cv, T->rgb(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255)); }
 
@@ -703,12 +705,13 @@ static void paint_results(void) {
     T->canvas_text_centered(g.cv, CC, 62, buf, C_CREAM, 1, true);
     const uint32_t lap = rl_best_lap(r);
     if (lap) {
-        snprintf(buf, sizeof(buf), "Best lap %u.%us", lap / 1000, lap / 100 % 10);
+        snprintf(buf, sizeof(buf), "Best lap %u.%us", (unsigned)(lap / 1000), (unsigned)(lap / 100 % 10));
         T->canvas_text_centered(g.cv, CC, 74, buf, C_DIM, 1, true);
     }
     if (g.new_best & 1) out_centered(CC, 86, "Your best yet!", 2, C_GREEN);
     else if (g.prev_best && ms > g.prev_best) {
-        snprintf(buf, sizeof(buf), "+%u.%us", (ms - g.prev_best) / 10000, (ms - g.prev_best) / 1000 % 10);
+        snprintf(buf, sizeof(buf), "+%u.%us", (unsigned)((ms - g.prev_best) / 10000),
+                 (unsigned)((ms - g.prev_best) / 1000 % 10));
         T->canvas_text_centered(g.cv, CC, 88, buf, C_DIM, 1, true);
     }
     // the two taps: race again (left), the tracks (right)

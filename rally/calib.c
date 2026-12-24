@@ -123,13 +123,6 @@ static RcGrav rc_card_avg(const RcCard *c) {
     return g;
 }
 
-// Held up like a wheel: screen-plane gravity pointing down the glass.
-static bool rc_upright(RcGrav g) {
-    const float m = g.x * g.x + g.y * g.y + g.z * g.z;
-    if (m < RC_MIN_MG * RC_MIN_MG || m > RC_MAX_MG * RC_MAX_MG) return false;
-    return g.y >= 400 && g.x * g.x + g.y * g.y >= 650.0f * 650.0f;
-}
-
 // Degrees the board has turned in the screen's plane from the neutral, + clockwise as the player sees it.
 static float rc_roll(RcGrav g, RcGrav neutral) {
     const float cross = g.x * neutral.y - g.y * neutral.x, dot = g.x * neutral.x + g.y * neutral.y;
