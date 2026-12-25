@@ -34,13 +34,14 @@ wave's breath.
 - **Wheel, anchored** - the verb is *aim*: roll steers the barrel, counted from an
   anchor captured at level start, at each wave start and after wake (never from real
   down - wherever the watch sits is "straight ahead"), clamped to the 160 degree
-  sector; `T->tilt_sensitivity()` scales it. **PWR** re-centres: the current turn
-  becomes the anchor, the barrel swings to centre. A cross on the field edge marks
+  sector; `T->tilt_sensitivity()` scales it. The anchor re-captures at every level
+  start, wave start and wake, and on a tap to the top fifth of the screen. A cross on
+  the field edge marks
   where the shot lands - the aiming point, white on a locked target; no line is drawn
   to it.
-- **hold a finger in the field** - fire the selected weapon; the gun fires
-  automatically while held.
-- **tap a weapon panel** (the two boxes behind the base) - select that weapon; no shot.
+- **tap or hold anywhere below the top fifth** (the base panel included) - fire the
+  selected weapon; the gun fires automatically while held.
+- **PWR** - cycle the weapon (gun / cannon); no shot goes out with it.
 - **swipe left** - the console pause menu (sound, RESTART GAME, BEST).
 - **BOOT** - home; never handled by the game.
 
@@ -63,7 +64,7 @@ re-centre).
 ## MVP
 - [x] Six levels (Meadow, Waste, Forest, Snow, Volcano, Night), five waves each of the
       four enemy types, one shared wave shape scaled harder per level
-- [x] Two weapons (gun, cannon) with heat and shells, selected by tapping the rack
+- [x] Two weapons (gun, cannon) with heat and shells, cycled with PWR
 - [x] The racer's still picture: the frame turns by the watch's roll, so steering
       never spins the image
 - [x] The full effect set: muzzle flash, tracer, sparks, shell + trail, explosion, ring,
@@ -85,7 +86,7 @@ re-centre).
 |---|---|---|
 | Top-down view, base at the bottom | side view | owner |
 | Action sector 160 degrees (+/-80) | 360 field | owner |
-| Weapon switch by tapping the rack panel | cycle with PWR | owner |
+| Weapon switch cycled with PWR; the whole screen fires | tap the rack panel | owner |
 | MVP = 1 level, 2 weapons, 4 enemy types | full design first | owner |
 | Gun heat (12 shots) instead of ammo | discrete ammo for both weapons | plan |
 | Cannon shells refill per wave, +1 per brute kill | shells buyable | plan |

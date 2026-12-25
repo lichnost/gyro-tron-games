@@ -4,14 +4,14 @@
 // 160-degree sector in front of it. Enemies walk in from the rim of the round meadow
 // towards the base; when one crosses the defence ring around the tower, the base takes
 // the hit. The player steers the barrel by turning the watch like a wheel (the gravity
-// roll below, the racer one), fires by holding a finger in the field, and switches between the two
-// weapons on the rack behind the base by tapping their panels: the machine gun is
+// roll below, the racer one), fires with a tap or a hold anywhere on the screen - the
+// base included - and switches between the two weapons with PWR: the machine gun is
 // automatic and endless but overheats, the cannon is six shells a wave and beats armour.
 //
 //   turn           - steer the barrel (aim = roll from neutral, clamped to the sector)
-//   hold in field  - fire the selected weapon (the gun chatters while held)
-//   tap a panel    - select gun / cannon, no shot
-//   PWR            - recenter: the current turn position becomes "straight ahead"
+//   tap / hold     - fire the selected weapon (the gun chatters while held)
+//   tap top fifth  - recenter: the current turn position becomes "straight ahead"
+//   PWR            - select gun / cannon, no shot
 //   swipe left     - pause menu (sound, restart game, best)
 //
 // Everything is polar around the tower pivot in world coordinates, drawn upright; the
@@ -479,7 +479,7 @@ static struct {
     uint8_t shells;
     float gun_cd, cannon_cd;
     float recoil, shake_t;
-    bool firing, rack_press, locked;
+    bool firing, locked;
 
     enemy_t en[MAX_ENEMIES];
     int n_en;
@@ -1236,27 +1236,6 @@ static void auto_pilot(void)
 
 // ---------------------------------------------------------------- input and states
 
-// The base is the bracket baked into the background at (70, 184), 92x40: a tap anywhere
-// on it switches weapons, a tap outside it fires.
-static bool base_at(int cx, int cy)
-{
-    return cx >= 70 && cx < 70 + 92 && cy >= 184 && cy < 184 + 40;
-}
-
-// The presenter turns the upright canvas by the watch's roll, so a tap's screen point
-// is not its canvas point. Map it back with the same inverse rotation the presenter's
-// sampler walks (components/engine/canvas.cpp, presentRotated), or the rack answers
-// at where it stood before the turn.
-static void touch_to_canvas(float tx, float ty, float *cx, float *cy)
-{
-    const float sc = TAT_SCREEN / 2.0f - 0.5f;   // screen centre
-    const float cc = CW / 2.0f;                  // canvas centre
-    const float dx = tx - sc, dy = ty - sc;
-    const float c = cosf(g.roll) / SCALE, s = sinf(g.roll) / SCALE;
-    *cx = cc + c * dx - s * dy;
-    *cy = cc + s * dx + c * dy;
-}
-
 static void wave_cleared(void)
 {
     const int bonus = 100 * (g.wave + 1);
@@ -1335,20 +1314,22 @@ static void tw_update(float dt)
         T->menu_open();
         return;
     }
-    if (in->clicked & TAT_BTN_B) g.reanchor = true;   // PWR recenter
+    if (in->clicked & TAT_BTN_B) {
+        // PWR switches weapons: gun and cannon alternate. No shot goes out with it.
+        g.weapon = (uint8_t)(g.weapon == WP_GUN ? WP_CANNON : WP_GUN);
+        sfx_select();
+    }
 
+    // A tap or a hold anywhere fires - the base panel no longer takes the touch for
+    // itself, so the rack is display-only and the whole screen is the trigger. The
+    // top fifth of the screen is the one exception: a tap there recenters instead.
     const tat_touch_t *tc = &in->touch;
     if (tc->pressed) {
-        float fx, fy;
-        touch_to_canvas((float)tc->x, (float)tc->y, &fx, &fy);
-        const int cx = (int)fx, cy = (int)fy;
-        if (base_at(cx, cy)) {
-            // A tap anywhere on the base switches weapons: gun and cannon alternate.
-            g.weapon = (uint8_t)(g.weapon == WP_GUN ? WP_CANNON : WP_GUN);
-            g.rack_press = true;
+        if (tc->y < TAT_SCREEN / 5) {
+            // The current turn position becomes "straight ahead" again.
+            g.reanchor = true;
             sfx_select();
         } else {
-            g.rack_press = false;
             g.firing = true;
             // An empty cannon answers with a dry click instead of a shell.
             if (g.state == ST_PLAY && g.weapon == WP_CANNON && g.shells == 0) sfx_empty();
@@ -1802,7 +1783,7 @@ static void draw_attract(void)
 {
     T->canvas_text_centered(g.cv, CC, 58, "TOWER", I_WHITE, 3, true);
     T->canvas_text_centered(g.cv, CC, 92, "TURN TO AIM - HOLD TO FIRE", I_PALE, 1, true);
-    T->canvas_text_centered(g.cv, CC, 104, "TAP THE BASE TO SWITCH", I_KHAKI, 1, false);
+    T->canvas_text_centered(g.cv, CC, 104, "PWR TO SWITCH", I_KHAKI, 1, false);
     char buf[32];
     snprintf(buf, sizeof(buf), "BEST %d   LV %d", g.best, g.best_level);
     T->canvas_text_centered(g.cv, CC, 118, buf, I_SAND, 1, true);

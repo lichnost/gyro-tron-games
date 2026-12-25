@@ -92,7 +92,9 @@ reads pitch or the gyro.
   (the racer's `FULL_LOCK`); dead zone 0.06, then `0.65*s + 0.35*s*|s|` (gentle in the
   middle, full authority at the ends).
 - `aim` eases toward `s * 80` with an 0.08 s EMA - the wheel does not snap.
-- PWR: `roll0 := roll`, so aim returns to 0 - the re-centre.
+- PWR: the weapon toggles (gun / cannon); no shot goes out with the press.
+- A touch press with the finger in the top fifth of the screen (`y < TAT_SCREEN / 5`)
+  sets the re-anchor flag instead of firing; anywhere else the touch is the trigger.
 
 ## State machine
 
@@ -157,8 +159,8 @@ within the weapon's window and inside the field; the cannon aims at the enemy ne
 | Gun | 6/s, automatic while held | 1 (0.5 vs brute) | heat: 12 shots then a 1 s pause; recovers 3/s while not firing |
 | Cannon | 1 per shell flight (0.45 s) | 6 at the blast centre falling to 2 at 14 px, AoE 14 px | 6 shells per wave, +1 per brute kill, cap 6 |
 
-An empty cannon dry-clicks. Firing is blocked while the pause menu is open; taps on the
-weapon windows never fire.
+An empty cannon dry-clicks. Firing is blocked while the pause menu is open; the whole
+screen is the trigger - a touch anywhere, the base panel included, fires.
 
 ## Effects pools
 
@@ -227,4 +229,4 @@ is the same autopilot minus firing, for the loss path. Compiled out otherwise.
 - `defines: ["TOWER_AUTOPLAY"]` with `wait_log` scripts a whole level, win and loss.
 - `EMU_PSRAM_MB=2` and `EMU_HEAP_MB` for the memory budget; the presenter's fps shows
   no missed frames.
-- On hardware: steer feel in the turn, the PWR recenter, readability of panels and pips.
+- On hardware: steer feel in the turn, the PWR weapon switch, readability of panels and pips.
