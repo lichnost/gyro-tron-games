@@ -1,0 +1,34 @@
+# The look control: yawing the watch turns the view. Each `yaw` step is one
+# frame of the frame-integrated ry the contract pins (a rightward yaw lowers
+# the heading, ry < 0, and the view swings right). 20 deg of yaw is 52 look
+# px, which the core takes as 52*140/128 = 56 direction units (a full angle
+# is 1024 units), so the dir= stats assert the sign and the integral exactly,
+# up and back down (steps stay under the 64 px per-frame clamp - a script's
+# instant yaw is a turn no wrist could make in one 33 ms frame).
+target anarch
+seed 1
+title Yaw the watch to look around (the look control)
+
+dbg "level 0"
+expect_log "screen=anarch_playing" 6
+dbg "stats"
+expect_log "dir=320" 5
+yaw 20
+wait 0.3
+dbg "stats"
+expect_log "dir=376" 5
+shot yaw_a.png
+yaw 40
+wait 0.3
+dbg "stats"
+expect_log "dir=432" 5
+shot yaw_b.png
+yaw 20
+wait 0.3
+dbg "stats"
+expect_log "dir=376" 5
+yaw 0
+wait 0.3
+dbg "stats"
+expect_log "dir=320" 5
+shot yaw_back.png

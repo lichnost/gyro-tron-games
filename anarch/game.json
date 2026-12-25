@@ -1,0 +1,10 @@
+{
+  "id": "anarch",
+  "name": "ANARCH",
+  "author": "ANARCH port",
+  "version": 1,
+  "status": "production",
+  "api_major": 1,
+  "api_minor": 10,
+  "accent": [220, 60, 50]
+}

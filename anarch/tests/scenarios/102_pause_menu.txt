@@ -1,0 +1,28 @@
+# Swipe left opens the console pause menu; MAP shows the level map and a tap
+# returns; RESTART LEVEL restarts; NEW GAME goes back to the story text.
+target anarch
+seed 1
+title The pause menu rows: map, restart, new game
+
+dbg "level 0"
+expect_log "screen=anarch_playing" 6
+swipe 300 233 150 233 0.25
+wait 0.5
+shot menu.png
+tap 233 325
+expect_log "screen=anarch_map" 5
+wait 0.4
+shot map.png
+tap 233 233
+expect_log "screen=anarch_playing" 5
+swipe 300 233 150 233 0.25
+wait 0.3
+tap 233 261
+expect_log "screen=anarch_level_start" 5
+expect_log "screen=anarch_playing" 6
+swipe 300 233 150 233 0.25
+wait 0.3
+tap 233 197
+expect_log "screen=anarch_intro" 5
+wait 0.5
+shot newgame.png

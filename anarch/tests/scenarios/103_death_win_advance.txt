@@ -1,0 +1,24 @@
+# Death plays the fall animation and a tap restarts the level; stepping on the
+# finish wins it, and advancing with a rightward drag saves and unlocks the
+# next level. The state lines carry the numbers.
+target anarch
+seed 1
+title Death restarts, winning saves and advances
+
+dbg "level 0"
+expect_log "screen=anarch_playing" 6
+dbg "hurt 200"
+expect_log "screen=anarch_lose" 5
+wait 2.2
+shot lose.png
+tap 233 150
+expect_log "screen=anarch_level_start" 5
+expect_log "screen=anarch_playing" 6
+dbg "win"
+expect_log "screen=anarch_win" 5
+wait 0.3
+shot win.png
+swipe 150 233 350 233 0.3
+expect_log "screen=anarch_level_start" 5
+dbg "stats"
+expect_log "anarch_state state=level_start level=1 hp=100 weapon=0 ammo=0,0,0 kills=0 unlocked=1" 5

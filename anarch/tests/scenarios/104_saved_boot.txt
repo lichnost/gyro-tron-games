@@ -1,0 +1,13 @@
+# The committed save says: position at level 3 (index 2), three levels
+# unlocked, 87 health, 30 bullets. Boot must continue exactly there - health
+# and ammo restored, the shotgun picked to cover the bullets.
+target anarch
+seed 1
+fixture anarch_save.bin
+title A saved position continues at boot
+
+expect_log "screen=anarch_level_start" 5
+wait 1.6
+shot continued.png
+dbg "stats"
+expect_log "anarch_state state=playing level=2 hp=87 weapon=1 ammo=30,0,0" 5

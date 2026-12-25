@@ -1,0 +1,18 @@
+# Winning the last level and confirming leads through the ending text; its tap
+# lands in the original's menu state, which the watch redirects to the story.
+target anarch
+seed 1
+title The last win, the outro, back to the intro
+
+dbg "level 9"
+expect_log "screen=anarch_playing" 6
+dbg "win"
+expect_log "screen=anarch_win" 5
+wait 2.6
+tap 233 233
+expect_log "screen=anarch_outro" 5
+wait 15.5
+shot outro.png
+tap 233 233
+expect_log "screen=anarch_intro" 5
+shot backatintro.png

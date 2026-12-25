@@ -1,0 +1,15 @@
+# A first visit: the story types itself out over a black screen, a tap starts
+# level 1, the fade-through-black runs and the first view settles with the HUD.
+target anarch
+seed 1
+title Boot, the story text, the first level
+
+wait 1.2
+shot intro.png
+tap 233 233
+expect_log "screen=anarch_level_start" 5
+wait 1.0
+shot fade.png
+expect_log "screen=anarch_playing" 5
+wait 0.5
+shot playing.png

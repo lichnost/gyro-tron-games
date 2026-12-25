@@ -1,0 +1,12 @@
+# The envelope's size field lies. The console refuses the whole blob, the game
+# sees no save and plays fresh: the story text, level 1, nothing unlocked.
+target anarch
+seed 1
+fixture anarch_save_corrupt.bin
+title A corrupt save is refused, the game plays fresh
+
+expect_log "screen=anarch_intro" 5
+tap 233 233
+expect_log "screen=anarch_level_start" 5
+dbg "stats"
+expect_log "anarch_state state=level_start level=0 hp=100 weapon=0 ammo=0,0,0 kills=0 unlocked=0" 5

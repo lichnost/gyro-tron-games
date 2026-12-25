@@ -1,0 +1,94 @@
+# The user's controls: holding the next 3/5 of the glass walks forward (the
+# top 1/5 is the weapon tap), holding the bottom 1/5 walks backward. Jump is
+# two-stage: a quick tap in a walk zone arms it, a second touch held for at
+# least 200 ms is the jump - the stats line's jumps= counter asserts it, and
+# a quick second tap must not jump (jumps stays 0).
+target anarch
+seed 1
+title Hold the glass to walk, tap-then-hold to jump, roll to sidestep
+
+dbg "level 0"
+expect_log "screen=anarch_playing" 6
+dbg "stats"
+expect_log "steer=- jumps=0" 5
+touch 233 100
+wait 0.6
+release
+wait 0.3
+shot walked.png
+touch 233 440
+wait 0.6
+release
+wait 0.3
+shot walked_back.png
+# plain walking - including the forward-to-backward switch - never jumps: a
+# hold's release may arm the jump, but the second touch must be in the SAME
+# zone as the arming tap to matter
+dbg "stats"
+expect_log "jumps=0" 5
+# tap in the walk zone: arms the jump, and a quick second tap does NOT jump
+tap 233 100
+wait 0.1
+tap 233 100
+wait 0.5
+dbg "stats"
+expect_log "jumps=0" 5
+# tap, then a second touch held: the jump
+tap 233 100
+wait 0.1
+touch 233 100
+wait 0.4
+release
+wait 0.3
+dbg "stats"
+expect_log "jumps=1" 5
+shot jumped.png
+# roll the watch like a wheel (gravity to screen right, ax > 0) sidesteps
+# right and a leftward roll sidesteps left - with hysteresis, so a tilt too
+# small to arm (turn 10 is 0.17 g, the arm is 0.28) must not strafe. The
+# stats line's steer= field asserts the state.
+turn 25
+wait 0.4
+dbg "stats"
+expect_log "steer=R" 5
+shot strafe_right.png
+turn 0
+wait 0.4
+dbg "stats"
+expect_log "steer=-" 5
+turn -25
+wait 0.4
+dbg "stats"
+expect_log "steer=L" 5
+shot strafe_left.png
+turn 0
+wait 0.4
+turn 10
+wait 0.4
+dbg "stats"
+expect_log "steer=-" 5
+shot tilt_small.png
+turn 0
+wait 0.3
+# A tap on the top 1/5 of the glass switches the weapon. godmode hands every
+# weapon (the SOLUTION, 5), so the cycle is deterministic no matter where the
+# walk path drifted: two taps rotate 5 -> 0 -> 1 over the owned weapons.
+dbg "godmode"
+wait 0.2
+dbg "stats"
+expect_log "weapon=5" 5
+tap 233 40
+wait 0.5
+dbg "stats"
+expect_log "weapon=0" 5
+tap 233 40
+wait 0.5
+dbg "stats"
+expect_log "weapon=1" 5
+shot switched.png
+dbg "godmode"
+wait 0.2
+button b 0.2
+shot fired.png
+dbg "stats"
+expect_log "anarch_state state=playing level=0 hp=125 weapon=5" 5
