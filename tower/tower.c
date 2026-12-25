@@ -354,7 +354,8 @@ static const uint8_t PAL_RGB[256][3] = {
 enum { EK_WALKER, EK_RUNNER, EK_BRUTE, EK_BOMBER, EK_COUNT };
 enum { EN_SPAWN, EN_MOVE };
 enum { WP_GUN, WP_CANNON, WP_COUNT };
-enum { ST_ATTRACT, ST_INTRO, ST_PLAY, ST_WCLEAR, ST_CLEAR, ST_OVER };
+enum { ST_HELP, ST_ATTRACT, ST_INTRO, ST_PLAY, ST_WCLEAR, ST_CLEAR, ST_OVER };
+#define TW_HELP_PAGES 2
 enum { FX_EXPLODE, FX_MUZZLE, FX_RING, FX_BULLET };
 
 // hp, speed (px/s of r), base damage, score, sprite frame size, walk-cycle frame rate
@@ -471,6 +472,9 @@ static struct {
 
     uint8_t state;
     float st_t;
+    uint8_t help_page;   // the welcome wizard's page, while state is ST_HELP
+    uint8_t help_prev;   // the state the wizard returns to when it is done
+    uint8_t help_seen;
     uint8_t wave, level;
     int score, best, best_level, hp;
     uint8_t weapon;
@@ -1263,6 +1267,31 @@ static void level_cleared(void)
 #endif
 }
 
+// The welcome wizard: a first launch reads it between the attract tap and the first
+// wave, and the pause menu's HOW TO PLAY row opens it over the frozen game.
+static void help_open(int from)
+{
+    g.help_prev = (uint8_t)from;
+    g.help_page = 0;
+    g.state = ST_HELP;
+    g.st_t = 0;
+    T->log("screen=tower_help");
+}
+
+static void help_done(void)
+{
+    if (!g.help_seen) {
+        g.help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    if (g.help_prev == ST_ATTRACT) {
+        start_level();   // the tap that opened it meant "play"
+        return;
+    }
+    g.state = g.help_prev;
+    g.st_t = 0;
+}
+
 static void tw_update(float dt)
 {
     if (!g.cv) return;
@@ -1279,6 +1308,10 @@ static void tw_update(float dt)
         case 2:
             start_level();
             T->menu_close();
+            break;
+        case 3:
+            T->menu_close();
+            help_open(g.state);
             break;
         }
         return;
@@ -1338,8 +1371,21 @@ static void tw_update(float dt)
     if (g.firing && (!tc->down || tc->released)) g.firing = false;
 
     switch (g.state) {
+    case ST_HELP:
+        g.st_t += dt;
+        if (ges->swipe_right) {
+            if (g.help_page > 0) g.help_page--;
+        } else if (ges->tap && g.st_t >= 0.25f) {
+            if (++g.help_page >= TW_HELP_PAGES) help_done();
+            else g.st_t = 0;
+        }
+        break;
+
     case ST_ATTRACT:
-        if (ges->tap) start_level();
+        if (ges->tap) {
+            if (!g.help_seen) help_open(ST_ATTRACT);
+            else start_level();
+        }
         break;
 
     case ST_INTRO:
@@ -1790,6 +1836,28 @@ static void draw_attract(void)
     T->canvas_text_centered(g.cv, CC, 132, "TAP TO START", I_GLOW, 1, true);
 }
 
+// The welcome pages, a metal panel over the waiting field. A tap moves on, a swipe
+// right steps back; the last tap starts the run the attract tap meant.
+static void draw_help(void)
+{
+    T->canvas_fill_rect(g.cv, 20, 60, CW - 40, 116, I_METAL_D);
+    T->canvas_rect(g.cv, 20, 60, CW - 40, 116, I_GLOW);
+    char pg[32];
+    snprintf(pg, sizeof(pg), "%d/%d", g.help_page + 1, TW_HELP_PAGES);
+    T->canvas_text_centered(g.cv, CC, 68, pg, I_KHAKI, 1, false);
+    if (g.help_page == 0) {
+        T->canvas_text_centered(g.cv, CC, 92, "TURN THE WATCH TO AIM", I_WHITE, 1, true);
+        T->canvas_text_centered(g.cv, CC, 108, "TAP OR HOLD TO FIRE", I_PALE, 1, true);
+    } else {
+        T->canvas_text_centered(g.cv, CC, 92, "PWR SWITCHES GUN", I_WHITE, 1, true);
+        T->canvas_text_centered(g.cv, CC, 108, "AND CANNON", I_PALE, 1, true);
+        T->canvas_text_centered(g.cv, CC, 128, "TAP TOP STRIP TO RE-CENTER", I_PALE, 1, false);
+    }
+    T->canvas_text_centered(g.cv, CC, 156,
+                            g.help_page == TW_HELP_PAGES - 1 ? "TAP TO START" : "TAP FOR MORE",
+                            I_GLOW, 1, true);
+}
+
 static void tw_draw(void)
 {
     if (!g.cv) return;
@@ -1804,13 +1872,11 @@ static void tw_draw(void)
     }
 
     if (T->menu_is_open()) {
-        char best[16];
-        snprintf(best, sizeof(best), "%d", g.best);
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"AIM ASSIST", ASSIST_NAME[g.assist], T->ui_color(TAT_UI_ACCENT)},
             {"RESTART GAME", "GO", T->ui_color(TAT_UI_ACCENT)},
-            {"BEST", best, T->ui_color(TAT_UI_LABEL)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
         };
         T->menu_draw(rows, 4, "PAUSED");
         return;
@@ -1831,6 +1897,9 @@ static void tw_draw(void)
     draw_hud();
 
     switch (g.state) {
+    case ST_HELP:
+        draw_help();
+        break;
     case ST_ATTRACT:
         draw_attract();
         break;
@@ -1928,8 +1997,14 @@ static void tw_begin(const tat_api_t *api)
     int assist = 0;
     T->save_get("assist", &assist, 4);
     g.assist = (uint8_t)assist;
+    int help_seen = 0;
+    T->save_get("help1", &help_seen, 0);
+    g.help_seen = (uint8_t)help_seen;
 
     to_attract();
+#ifdef TOWER_AUTOPLAY
+    g.help_seen = 1;   // the bot has read it
+#endif
 #ifdef TOWER_AUTOPLAY
     T->log("autoplay: ON%s", autoplay_nofire() ? " (nofire)" : "");
 #endif

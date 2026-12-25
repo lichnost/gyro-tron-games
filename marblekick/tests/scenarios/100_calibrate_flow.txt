@@ -1,15 +1,23 @@
-# The calibrate page, driven by a hold and a tap: the ring fills while the watch lies
-# flat and still, the teaching lines show, a tap starts level 1.
+# The welcome wizard, then the calibrate page, driven by a hold and a tap: the ring
+# fills while the watch lies flat and still, the teaching lines show, a tap starts
+# level 1.
 target marblekick
 seed 1
-title Calibrate: the ring fills, the lines show, a tap starts level 1
+title The wizard, then calibrate: the ring fills, the lines show, a tap starts level 1
 
 flat 1
+wait 0.8
+shot help1.png
+tap 233 233
+wait 0.4
+shot help2.png
+tap 233 233
+wait_log "screen=marblekick_calibrate"
 wait 0.8
 shot ring.png
 wait 1.4
 shot show.png
 tap 233 233
-wait_log screen=marblekick_play
+wait_log "screen=marblekick_play"
 wait 0.5
 shot play.png

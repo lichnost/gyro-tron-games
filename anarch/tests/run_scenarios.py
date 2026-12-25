@@ -88,6 +88,11 @@ def run(scenario_path, emu, update_golden):
     else:
         shutil.rmtree(os.path.join(ROOT, "build", "emu", GAME, "Saves"),
                       ignore_errors=True)
+    # the int keys ride the emulator's own save store: a suite run starts clean, so the
+    # welcome wizard is up exactly when the run is a first visit
+    save_txt = os.path.join(ROOT, "build", "emu", GAME, "save.txt")
+    if os.path.exists(save_txt):
+        os.remove(save_txt)
 
     script = "; ".join(steps)
     cmd = [sys.executable, emu, "shot", GAME, script,

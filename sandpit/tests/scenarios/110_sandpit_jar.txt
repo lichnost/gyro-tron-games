@@ -3,7 +3,10 @@
 target sandpit
 title The jar, and a finger pouring water
 
+# The launch opens on the how-to card; the tap that dismisses it pours nothing.
 wait 0.6
+tap 233 233
+expect_log "screen=sandpit_jar" 3
 dbg "settle 6000"
 dbg "stats"
 expect_log "sandpit_state grains=900 sand=900 water=0 stone=0 awake=0"

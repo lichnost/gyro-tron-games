@@ -7,9 +7,16 @@ title Boot, the story text, the first level
 wait 1.2
 shot intro.png
 tap 233 233
-expect_log "screen=anarch_level_start" 5
-wait 1.0
-shot fade.png
-expect_log "screen=anarch_playing" 5
+expect_log "screen=anarch_help" 5
+wait 0.8
+shot help1.png
+tap 233 233
+wait 0.4
+tap 233 233
+wait 0.4
+tap 233 233
+wait 0.4
+tap 233 233
+expect_log "screen=anarch_playing" 12
 wait 0.5
 shot playing.png

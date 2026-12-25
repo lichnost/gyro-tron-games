@@ -109,6 +109,13 @@ static uint8_t fg_last_state;              // for the screen= lines on state cha
 static bool fg_rendered;                   // a game step drew since the last present
 static bool fg_present;                    // present once even without a new frame
 
+// The welcome wizard: four pages over the frozen core, drawn with the core's own font.
+static bool fg_help;                       // the wizard is up; the core is pinned under it
+static uint8_t fg_help_page;               // the page on screen
+static bool fg_help_seen;                  // the "help1" save flag: read it through once
+static bool fg_intro_confirm;              // the story's confirm came from the player
+#define FG_HELP_PAGES 4
+
 // audio: the bytebeat music and the 4-bit SFX, mixed into the console stream
 static int fg_audio_rate;                  // 0 = there is no audio path
 static uint8_t fg_music_on;
@@ -196,6 +203,9 @@ static void fg_input_frame(const tat_input_t *in, const tat_gestures_t *ges)
     if (fg_tap_eaten) { tap = false; fg_tap_eaten = false; }
 
     fg_keys[SFG_KEY_A] = (in->held & TAT_BTN_B) ? 1 : 0;
+    // Confirming the story with the held PWR is a player path too: the wizard waits
+    // behind it exactly as behind the tap confirm.
+    if (SFG_game.state == SFG_GAME_STATE_INTRO && (in->held & TAT_BTN_B)) fg_intro_confirm = true;
     // Movement is hold-based: a finger kept in a walk zone keeps moving. The
     // top 1/5 is the weapon tap, so it does not walk; the bottom 1/5 walks back.
     fg_keys[SFG_KEY_UP] = (in->touch.down && in->touch.y >= FG_WEAPON_ZONE_Y &&
@@ -289,8 +299,63 @@ static void fg_input_frame(const tat_input_t *in, const tat_gestures_t *ges)
             fg_jump_arm_zone = ges->y >= FG_WALK_ZONE_Y ? 2 : 1;
         }
     } else if (SFG_game.state != SFG_GAME_STATE_MAP) {
+        if (SFG_game.state == SFG_GAME_STATE_INTRO) fg_intro_confirm = true;
         fg_pulse[SFG_KEY_A] = 1;   // tap confirms on screens; the map is left by tap below
     }
+}
+
+// ---------------------------------------------------------------- the welcome wizard
+//
+// A first player reads it on the road out of the story (the intro's last confirm),
+// and the pause menu's HOW TO PLAY row - the short row set the non-playing screens
+// get - opens it any time. While the wizard is up the core's clock is pinned like
+// under the pause menu: nothing under it moves, and no key reaches it.
+
+static void fg_help_start(void)
+{
+    fg_help = true;
+    fg_help_page = 0;
+    if (fg_audio_rate) T->audio_stop();   // the wizard goes silent, like the menu
+    T->log("screen=anarch_help");
+}
+
+static void fg_help_done(void)
+{
+    if (!fg_help_seen) {
+        fg_help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    fg_help = false;
+    fg_present = true;
+    if (fg_audio_rate) fg_audio_rate = T->audio_start(FG_AUDIO_RATE_HZ);
+}
+
+// One line, centred, in the core's font; size 1 is the story text's own size.
+static void fg_help_line(const char *s, int y, uint8_t size, uint8_t color)
+{
+    const int w = (int)strlen(s) * size * (SFG_FONT_CHARACTER_SIZE + 1);
+    const int x = (SFG_GAME_RESOLUTION_X - w) / 2;
+    SFG_drawText(s, (uint16_t)(x < 0 ? 0 : x), (uint16_t)y, size, color, 0, 0);
+}
+
+static void fg_draw_help(void)
+{
+    static const char *const TITLES[FG_HELP_PAGES] = {"MOVE", "LOOK", "FIRE", "JUMP"};
+    static const char *const LINES[FG_HELP_PAGES][3] = {
+        {"HOLD MIDDLE OF THE", "GLASS TO WALK. HOLD", "BOTTOM TO BACK UP."},
+        {"YAW THE WATCH TO LOOK", "AROUND. ROLL IT TO", "STEP LEFT OR RIGHT."},
+        {"HOLD PWR TO FIRE.", "TAP TOP STRIP TO", "SWITCH THE WEAPON."},
+        {"TAP IN A WALK ZONE,", "THEN HOLD IT TO JUMP.", "TAP CONFIRMS SCREENS."},
+    };
+    SFG_clearScreen(0);
+    fg_help_line(TITLES[fg_help_page], 46, SFG_FONT_SIZE_BIG, 7);
+    for (int i = 0; i < 3; i++)
+        fg_help_line(LINES[fg_help_page][i], 108 + i * 24, SFG_FONT_SIZE_MEDIUM, 7);
+    char pg[32];
+    snprintf(pg, sizeof(pg), "%d/%d", fg_help_page + 1, FG_HELP_PAGES);
+    fg_help_line(pg, 196, SFG_FONT_SIZE_SMALL, 4);
+    fg_help_line(fg_help_page == FG_HELP_PAGES - 1 ? "TAP TO PLAY" : "TAP TO CONTINUE", 214,
+                 SFG_FONT_SIZE_SMALL, 23);
 }
 
 // ---------------------------------------------------------------- the pause menu
@@ -301,7 +366,24 @@ static void fg_menu(void)
 
     if (row == 0) {
         T->menu_toggle_sound();   // the console's sound row: the game toggles it
-    } else if (row == FG_ROW_NEW_GAME) {
+        return;
+    }
+    if (SFG_game.state != SFG_GAME_STATE_PLAYING) {
+        // The short row set for the story screens and the map: the wizard takes the
+        // NEW GAME slot, RESTART LEVEL keeps its own.
+        if (row == 1) {
+            T->menu_close();
+            fg_help_start();
+        } else if (row == 2) {
+            SFG_setAndInitLevel(SFG_currentLevel.levelNumber);
+            T->menu_close();
+        } else if (row == TAT_MENU_CLOSED) {
+            fg_present = true;
+            if (fg_audio_rate) fg_audio_rate = T->audio_start(FG_AUDIO_RATE_HZ);
+        }
+        return;
+    }
+    if (row == FG_ROW_NEW_GAME) {
         // The original's PLAY item: totals reset, the story again; unlocked levels stay.
         for (uint8_t i = 6; i < SFG_SAVE_SIZE; ++i) SFG_game.save[i] = 0;
         SFG_game.save[0] &= 0x0f;
@@ -425,6 +507,9 @@ static void fg_begin(const tat_api_t *api)
     fg_audio_start();
 
     SFG_init();
+    int help_seen = 0;
+    T->save_get("help1", &help_seen, 0);
+    fg_help_seen = help_seen != 0;
     fg_boot();
 
     fg_last_state = SFG_game.state;
@@ -457,6 +542,18 @@ static void fg_update(float dt)
         return;
     }
 
+    if (fg_help) {
+        // The wizard owns the frame: a tap turns the page, a swipe right goes back,
+        // the core under it stays pinned and reads no keys.
+        SFG_game.frameTime = SFG_getTimeMs();
+        if (ges->tap) {
+            if (++fg_help_page >= FG_HELP_PAGES) fg_help_done();
+        } else if (ges->swipe_right && fg_help_page > 0) {
+            fg_help_page--;
+        }
+        return;
+    }
+
     // The outro's tap lands in the original's menu state; on the watch that is
     // the story again, and the pause menu does everything the menu did.
     if (SFG_game.state == SFG_GAME_STATE_MENU) SFG_setGameState(SFG_GAME_STATE_INTRO);
@@ -479,6 +576,13 @@ static void fg_update(float dt)
     }
 
     if (SFG_game.state != fg_last_state) {
+        // A first player's story is over the moment its own confirm hands to the first
+        // level: the controls wizard waits there, the core pinned until the last tap.
+        // A dbg-started or menu-restarted level is not the story's hand-off.
+        if (!fg_help_seen && fg_intro_confirm && fg_last_state == SFG_GAME_STATE_INTRO &&
+            SFG_game.state == SFG_GAME_STATE_LEVEL_START)
+            fg_help_start();
+        fg_intro_confirm = false;
         fg_last_state = SFG_game.state;
         T->log("screen=anarch_%s", FG_STATE_NAME[fg_last_state]);
     }
@@ -491,13 +595,28 @@ static void fg_draw(void)
     if (!cv) return;
 
     if (T->menu_is_open()) {
-        const tat_menu_row_t rows[] = {
-            T->menu_sound_row(),
-            {"NEW GAME", "GO", T->ui_color(TAT_UI_ACCENT)},
-            {"RESTART LEVEL", "GO", 0},
-            {"MAP", "SHOW", 0},
-        };
-        T->menu_draw(rows, 4, "ANARCH");
+        if (SFG_game.state == SFG_GAME_STATE_PLAYING) {
+            const tat_menu_row_t rows[] = {
+                T->menu_sound_row(),
+                {"NEW GAME", "GO", T->ui_color(TAT_UI_ACCENT)},
+                {"RESTART LEVEL", "GO", 0},
+                {"MAP", "SHOW", 0},
+            };
+            T->menu_draw(rows, 4, "ANARCH");
+        } else {
+            const tat_menu_row_t rows[] = {
+                T->menu_sound_row(),
+                {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
+                {"RESTART LEVEL", "GO", 0},
+            };
+            T->menu_draw(rows, 3, "ANARCH");
+        }
+        return;
+    }
+
+    if (fg_help) {
+        fg_draw_help();
+        T->canvas_present(cv);
         return;
     }
 

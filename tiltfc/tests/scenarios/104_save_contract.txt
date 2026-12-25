@@ -7,8 +7,8 @@ fixture tiltfc_save.bin
 title The save: the win counted, the teaching gone
 
 wait 0.8
-wait_log wins.1.level.0.rung.2 5
+wait_log "wins.1.level.0.rung.2" 5
 shot save_calibrate.png
 tap 233 233
-wait_log screen=tiltfc_kickoff 5
+wait_log "screen=tiltfc_kickoff" 5
 shot save_kickoff.png

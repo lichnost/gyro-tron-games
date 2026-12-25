@@ -7,5 +7,5 @@ fixture marblekick_save.bin
 title The save: level 2 on boot, the coin on the rim
 
 wait 0.8
-wait_log ready..level.2 5
+wait_log "ready..level.2" 5
 shot save_play.png

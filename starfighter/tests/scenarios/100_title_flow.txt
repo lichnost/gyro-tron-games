@@ -9,6 +9,13 @@ wait 1.6
 shot title.png
 expect_log "screen=starfighter_title"
 tap 233 343
+expect_log "screen=starfighter_help"
+wait 0.6
+shot help1.png
+tap 233 343
+wait 0.6
+shot help2.png
+tap 233 343
 expect_log "screen=starfighter_calibrate"
 wait 0.6
 dbg grip

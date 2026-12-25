@@ -14,6 +14,21 @@ Motion words are those of the [motion glossary](../../plugins/gyro-tron-dev/skil
   turn happens at the next crossing, like the arcade
 - **PWR** or **swipe left** pauses · **BOOT** home
 
+## Welcome
+
+A first launch opens on the HOW TO PLAY wizard - two pages over the waiting board
+(lean to steer / eat the dots; pause) - before the READY banner; a tap moves on,
+a swipe right steps back, and the last tap starts the run. It is always reachable
+again as the pause menu's HOW TO PLAY row, and returning to it mid-run freezes the
+chase until the wizard is done. The "seen it" flag is the `help1` save key.
+
+The golden shots (`tests/golden/`) pin the wizard and the READY banner:
+
+```bash
+cli.py shot tiltman "wait 0.8; shot help1.png; tap 233 233; wait 0.4; shot help2.png; \
+tap 233 233; wait 0.5; shot ready.png" --fresh --seed 1 --golden
+```
+
 ## The maze
 
 The board is a 15x15 grid of 14px tiles, centred on the canvas; the round screen

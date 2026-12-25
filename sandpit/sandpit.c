@@ -4,7 +4,10 @@
 //   touch the glass   pour the chosen thing (erase removes)
 //   tool row          SAND / WATER / STONE / ERASE
 //   PWR click         shake the jar
-//   swipe left        pause menu (sound, restart)
+//   swipe left        pause menu (sound, restart, how to play)
+//
+// Every launch opens on a one-page how-to card over the living jar; a tap dismisses
+// it and the toy begins. It returns from the pause menu's HOW TO PLAY row.
 //
 // The physics is a cellular toy: a grid of cells, at most one grain per cell, whole-cell
 // moves at a fixed step. Its rules, in the order they matter:
@@ -37,6 +40,7 @@ static const tat_api_t *T;
 #define G 116
 #define CELL 2                       // canvas px per cell (4 screen px)
 #define SCALE 2
+#define CW (TAT_SCREEN / SCALE)      // the canvas across, 233
 #define CX 57.5f                     // the glass centre, in cell coordinates
 #define R_GLASS2 (55.5f * 55.5f)     // inside this: glass
 #define R_RIM2 (54.0f * 54.0f)       // between this and R_GLASS2: the rim
@@ -87,6 +91,7 @@ static struct {
     uint8_t c_mat[MAT_STONE + 1][2];   // [material][texture], two shades each
 
     int mode;
+    bool welcome;          // the how-to card is up (every launch; nothing is saved)
     float pull_x, pull_y;  // the pull this step, in g, glass plane, already clamped
     bool dirty;            // the picture is behind the jar
     bool ui_dirty;         // the tools row is behind the mode
@@ -542,6 +547,21 @@ static void shake_detect(float dt)
     kick(SAND_SHAKE_KICK);
 }
 
+// The welcome card, over the living jar (the opening stream keeps falling behind it,
+// and the tool chips stay visible below the panel it ends above). One page, one tap:
+// the toy saves nothing, so it greets every launch.
+static void draw_welcome(void)
+{
+    T->canvas_fill_rect(s.cv, 40, 60, CW - 80, 112, s.c_panel);
+    T->canvas_rect(s.cv, 40, 60, CW - 80, 112, s.c_accent);
+    T->canvas_text_centered(s.cv, CW / 2, 70, "SANDPIT", s.c_accent, 2, true);
+    T->canvas_text_centered(s.cv, CW / 2, 92, "TIP THE WATCH -", s.c_text, 1, true);
+    T->canvas_text_centered(s.cv, CW / 2, 104, "THE PILE OBEYS", s.c_text, 1, true);
+    T->canvas_text_centered(s.cv, CW / 2, 118, "TOUCH POURS THE TOOL", s.c_text, 1, true);
+    T->canvas_text_centered(s.cv, CW / 2, 130, "PWR OR A JOLT STIRS", s.c_text, 1, true);
+    T->canvas_text_centered(s.cv, CW / 2, 150, "TAP TO PLAY", s.c_accent, 1, true);
+}
+
 // ---------------------------------------------------------------- the picture
 
 // The glass: every cell at once. The rim and its shine are cells too - the round edge
@@ -582,6 +602,8 @@ static void draw(void)
         T->canvas_text_centered(s.cv, x + CHIP_W / (2 * SCALE), (CHIP_Y + CHIP_H / 2 - 5) / SCALE,
                                 MODE_NAME[i], label, 1, false);
     }
+
+    if (s.welcome) draw_welcome();
 
     T->canvas_present(s.cv);
     s.dirty = false;
@@ -654,12 +676,21 @@ static void sp_begin(const tat_api_t *api)
     s.c_mat[MAT_STONE][1] = T->canvas_color(s.cv, T->rgb(122, 128, 142));
 
     new_game();
+    s.welcome = true;   // every launch opens on the how-to card
 }
 
 static void sp_enter(void)
 {
     s.dirty = true;
     s.ui_dirty = true;
+    T->log("screen=sandpit_%s", s.welcome ? "welcome" : "jar");
+}
+
+// The card goes away with the tap that dismisses it; that tap pours nothing.
+static void welcome_dismiss(void)
+{
+    s.welcome = false;
+    s.dirty = true;
     T->log("screen=sandpit_jar");
 }
 
@@ -678,6 +709,12 @@ static void sp_update(float dt)
             new_game();
             T->menu_close();
             break;
+        case 2:
+            T->menu_close();
+            s.welcome = true;
+            s.dirty = true;
+            T->log("screen=sandpit_welcome");
+            break;
         }
         if (!T->menu_is_open()) s.dirty = true;
         return;
@@ -687,25 +724,31 @@ static void sp_update(float dt)
         return;
     }
 
-    if (ges->tap) {
-        for (int i = 0; i < MODE_COUNT; i++) {
-            const int x = CHIP_X0 + i * CHIP_STEP;
-            if (ges->x >= x && ges->x < x + CHIP_W && ges->y >= CHIP_Y && ges->y < CHIP_Y + CHIP_H) {
-                if (s.mode != i) {
-                    s.mode = i;
-                    s.ui_dirty = true;
-                    T->log("sandpit_state mode=%s", MODE_NAME[i]);
-                    const tat_tone_t blip = {.f0 = 700 + 90 * i, .f1 = 0, .ms = 60,
-                                             .wave = TAT_TRIANGLE, .volume = 0.3f, .delay_ms = 0};
-                    T->tone(&blip);
+    if (s.welcome) {
+        // The jar lives behind the card, but the glass takes no finger and the
+        // buttons wait: the first tap is the dismissal, not a pour.
+        if (ges->tap) welcome_dismiss();
+    } else {
+        if (ges->tap) {
+            for (int i = 0; i < MODE_COUNT; i++) {
+                const int x = CHIP_X0 + i * CHIP_STEP;
+                if (ges->x >= x && ges->x < x + CHIP_W && ges->y >= CHIP_Y && ges->y < CHIP_Y + CHIP_H) {
+                    if (s.mode != i) {
+                        s.mode = i;
+                        s.ui_dirty = true;
+                        T->log("sandpit_state mode=%s", MODE_NAME[i]);
+                        const tat_tone_t blip = {.f0 = 700 + 90 * i, .f1 = 0, .ms = 60,
+                                                 .wave = TAT_TRIANGLE, .volume = 0.3f, .delay_ms = 0};
+                        T->tone(&blip);
+                    }
+                    break;
                 }
-                break;
             }
         }
-    }
-    if (in->clicked & TAT_BTN_B) {   // PWR: the shake, by hand
-        s.shake_cd = SAND_SHAKE_COOLDOWN_S;   // one kick, not one per frame
-        kick(SAND_SHAKE_KICK);
+        if (in->clicked & TAT_BTN_B) {   // PWR: the shake, by hand
+            s.shake_cd = SAND_SHAKE_COOLDOWN_S;   // one kick, not one per frame
+            kick(SAND_SHAKE_KICK);
+        }
     }
 
     // The pull, as the glass plane sees it: clamped, and dead when the watch lies flat.
@@ -751,7 +794,7 @@ static void sp_update(float dt)
     while (s.step_acc >= SAND_STEP_MS && steps < max_steps) {
         s.step_acc -= SAND_STEP_MS;
         physics_step();
-        finger_step();
+        if (!s.welcome) finger_step();   // the card keeps the finger out of the glass
         steps++;
     }
     if (s.step_acc > 4 * SAND_STEP_MS) s.step_acc = 4 * SAND_STEP_MS;   // never a backlog
@@ -765,8 +808,9 @@ static void sp_draw(void)
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"RESTART GAME", "CLEAR", T->ui_color(TAT_UI_ACCENT)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
         };
-        T->menu_draw(rows, 2, "SANDPIT");
+        T->menu_draw(rows, 3, "SANDPIT");
         return;
     }
 
@@ -780,6 +824,7 @@ static void sp_redraw(void) { s.dirty = true; }
 static bool sp_keep_awake(void)
 {
     if (!s.occ) return false;
+    if (s.welcome) return true;   // reading the card is not idle
     for (int i = 0; i < s.n_gr; i++) {
         const grain_t *g = &s.gr[i];
         if (g->mat != MAT_NONE && g->mat != MAT_STONE && g->awake) return true;

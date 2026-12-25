@@ -200,7 +200,9 @@ guessed at.
 ## Menu
 
 Swipe left opens the console menu; rows: sound (the console's row), `AIM ASSIST:
-MIN/LOW/MID/MAX` (cycles and saves), `RESTART GAME`, `BEST`. RESUME and HOME are the
+MIN/LOW/MID/MAX` (cycles and saves), `RESTART GAME`, `HOW TO PLAY` (the two-page
+welcome wizard; it replaced the BEST row, which the attract screen already shows).
+RESUME and HOME are the
 console's.
 
 ## Aim assist
@@ -222,10 +224,12 @@ is the same autopilot minus firing, for the loss path. Compiled out otherwise.
 ## Verification
 
 - After every change: `compile_game` for `tower`; `screenshot` with a script such as
-  `wait 1; shot title.png; tap 233 233; wait 2; shot play.png; pitch 25; wait 0.5; shot aimed.png; swipe 400 233 60 233; shot menu.png`;
+  `wait 1; shot title.png; tap 233 233; wait 0.5; shot help1.png; tap 233 233; wait 0.5; shot help2.png; tap 233 233; wait 2; shot play.png; pitch 25; wait 0.5; shot aimed.png; swipe 400 233 60 233 0.25; wait 0.6; shot menu.png`
+  (run fresh: a first launch detours the attract tap through the two-page HOW TO PLAY
+  wizard, `screen=tower_help`, before the level starts);
   `golden=true` for regressions (same seed, same pixels), goldens in
-  `games/tower/tests/golden/`. Forge jobs (disposable candidates) live under
-  `build/forge/tower*/` per the repo rule that everything disposable is under `build/`.
+  `games/tower/tests/golden/` (title, help1, help2, play, aimed, menu). Forge jobs
+  (disposable candidates) live under `build/forge/tower*/` per the repo rule that everything disposable is under `build/`.
 - `defines: ["TOWER_AUTOPLAY"]` with `wait_log` scripts a whole level, win and loss.
 - `EMU_PSRAM_MB=2` and `EMU_HEAP_MB` for the memory budget; the presenter's fps shows
   no missed frames.

@@ -26,11 +26,20 @@ this brief follows [the per-game brief standard](../../../docs/reference/GAME_BR
 - **Tilt sensitivity scales the steering range.** The console's SENSITIVITY
   setting widens (or narrows) what a full bank is; the dead zone stays fixed.
 - **Everything else is the console's.** Swipe left opens the pause menu (sound,
-  RESTART GAME, HOME); a restart begins a complete fresh run straight into
-  flight - the grip is already calibrated and re-teaching it would be friction.
-  There is no in-game exit button: leaving is the pause menu's HOME.
+  RESTART GAME, HOW TO PLAY, RECORD - best and wins/runs merged into one row
+  to keep the console's four-row cap - and HOME); a restart begins a complete
+  fresh run straight into flight - the grip is already calibrated and
+  re-teaching it would be friction. HOW TO PLAY opens the welcome wizard over
+  the frozen page and returns where it came from. There is no in-game exit
+  button: leaving is the pause menu's HOME.
   The original's tap/hold EXIT and HOLD signs are not ported - the shared menu
   replaces them.
+- **The welcome wizard.** A career that has not started (and has not read it)
+  detours the title's START tap through two pages - HOW TO FLY: bank to
+  steer, tap to fire, swipe left to pause; three lives, good luck - and the
+  last FLY tap carries on to the grip lesson. The "seen it" flag is the
+  `help1` int save key, and the wizard holds the watch awake while it is up
+  (`keep_awake` covers it; the grip-lesson gap below stays as it is).
 - **Fresh state at every page.** Carried touches and rapid double taps do not
   leak across a page or stage change; taps are consumed by the simulation step
   that saw them.
@@ -68,7 +77,8 @@ Screen names are the `screen=starfighter_<page>` lines a transition logs
 
 | Page | Shows | Goes to |
 | --- | --- | --- |
-| Title (`starfighter_title`) | the fighter, BANK TAP FLY, START | Calibrate (a tap on START) |
+| Title (`starfighter_title`) | the fighter, BANK TAP FLY, START | Calibrate (a tap on START); a first visit first detours through Help |
+| Help (`starfighter_help`) | the welcome wizard, two pages over the drifting stars, MORE then FLY | Calibrate (a tap on FLY; the pause menu's visit returns where it came from) |
 | Calibrate (`starfighter_calibrate`) | the grip lesson: hands, arrows, a banking preview, the steady progress bar, CONTINUE when ready | Brief (a tap on CONTINUE with a steady grip) |
 | Brief (`starfighter_brief`) | the pilot, YOUR MISSION, FLY | Flight (a tap on FLY) |
 | Flight, squadron (`starfighter_squadron`) | space, fighters, turrets never, HUD (lives, score, wave pips) | WaveClear (all waves' groups destroyed) |
@@ -107,7 +117,7 @@ run ends - never during flight.
   overwrites the blob at the next run end - it never interprets unknown bytes.
   A newer format's blob is left alone the same way. The committed fixture
   `tests/fixtures/starfighter_career_v1.bin` pins the bytes; the title shows
-  BEST from it and the pause menu carries WINS n/RUNS n.
+  BEST from it and the pause menu's RECORD row carries best, wins and runs.
 
 ## Tuning knobs
 

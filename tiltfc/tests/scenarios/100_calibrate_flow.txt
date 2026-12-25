@@ -5,12 +5,19 @@ seed 1
 title Calibrate, the kickoff's countdown, the match
 
 flat 1
+wait 0.8
+shot help1.png
+tap 233 233
+wait 0.4
+shot help2.png
+tap 233 233
+wait_log "screen=tiltfc_calibrate" 5
 wait 1.6
 shot show.png
 tap 233 233
-wait_log screen=tiltfc_kickoff 5
+wait_log "screen=tiltfc_kickoff" 5
 wait 0.9
 shot kickoff.png
-wait_log screen=tiltfc_match 5
+wait_log "screen=tiltfc_match" 5
 wait 0.6
 shot match.png

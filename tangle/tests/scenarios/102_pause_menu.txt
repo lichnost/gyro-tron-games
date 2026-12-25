@@ -8,6 +8,6 @@ wait 8
 swipe 300 233 150 233 0.25
 wait 0.6
 shot menu.png
-tap 233 195
-wait_log screen=tangle_card 5
+tap 233 197
+wait_log "screen=tangle_card" 5
 shot menu_card.png

@@ -65,7 +65,8 @@ enum {
 
 // ---------------------------------------------------------------- state
 
-enum { SC_TITLE = 0, SC_CALIBRATE, SC_BRIEF, SC_FLIGHT };
+enum { SC_TITLE = 0, SC_HELP, SC_CALIBRATE, SC_BRIEF, SC_FLIGHT };
+#define SF_HELP_PAGES 2
 
 // Career counters, blob format v1 - the byte layout is the save contract (docs/BRIEF.md):
 // version, runs, wins, last_score, last stage. Little-endian, 14 bytes.
@@ -86,6 +87,9 @@ static struct {
     uint8_t last_stage;
     bool career_done;     // one run end writes the career blob once
     bool dirty;
+    int help_page;        // the welcome wizard's page, while the screen is SC_HELP
+    int help_prev;        // the screen the wizard returns to when it is done
+    int help_seen;
 } st;
 
 // ---------------------------------------------------------------- drawing primitives
@@ -427,6 +431,25 @@ static void briefing(uint32_t ms) {
     control(&MAIN, "FLY", true);
 }
 
+// The welcome wizard, over the drifting stars: a first visit reads it between the
+// title's START and the grip lesson, and the pause menu's HOW TO PLAY row opens it
+// over any page. The MAIN button turns the pages, like every page here.
+static void help_pages(uint32_t ms) {
+    space(ms, 0, false);
+    text(24, "HOW TO FLY", ICE, 1, 80);
+    if (st.help_page == 0) {
+        text(46, "BANK TO STEER.", WHITE, 1, 80);
+        text(58, "TAP TO FIRE.", WHITE, 1, 80);
+        text(70, "SWIPE LEFT TO PAUSE.", WHITE, 1, 80);
+        control(&MAIN, "MORE", true);
+    } else {
+        text(46, "THREE LIVES PER RUN.", WHITE, 1, 80);
+        text(58, "PAUSE TO RESTART.", ICE, 1, 80);
+        text(76, "GOOD LUCK PILOT!", GOLD, 1, 80);
+        control(&MAIN, "FLY", true);
+    }
+}
+
 // ---------------------------------------------------------------- the flight scene
 
 // Deliberately discrete depth bands: the outer wall faces, raised rim, deep floor and
@@ -731,6 +754,7 @@ static void go(uint8_t screen) {
         st.gate_ms = 0;
     }
     if (screen == SC_TITLE) T->log("screen=starfighter_title");
+    if (screen == SC_HELP) T->log("screen=starfighter_help");
     if (screen == SC_CALIBRATE) T->log("screen=starfighter_calibrate");
     if (screen == SC_BRIEF) T->log("screen=starfighter_brief");
     gate();
@@ -770,6 +794,24 @@ static void update_flight(uint32_t dt_ms, bool tap, int tap_x, int tap_y) {
     }
 }
 
+// The welcome wizard: shown once on the road from the title (a career that has not
+// started, and has not read it yet), always reachable from the pause menu.
+static void help_open(void) {
+    st.help_prev = st.screen;
+    st.help_page = 0;
+    go(SC_HELP);
+}
+
+static void help_done(void) {
+    const bool first = !st.help_seen;
+    if (first) {
+        st.help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    // A first visit carries on to the grip lesson; the pause menu's visit goes back.
+    go(first && st.help_prev == SC_TITLE ? SC_CALIBRATE : st.help_prev);
+}
+
 static void sf_update(float dt) {
     if (!g.cv || !st.run) return;
     // The original's frame-gap cap: a hitch hands the accumulator up to MAX_FRAME_MS,
@@ -793,6 +835,10 @@ static void sf_update(float dt) {
             T->menu_close();
             start_run();
             break;
+        case 3:
+            T->menu_close();
+            help_open();
+            break;
         }
         if (!T->menu_is_open()) st.dirty = true;
         return;
@@ -804,7 +850,20 @@ static void sf_update(float dt) {
 
     switch (st.screen) {
     case SC_TITLE:
-        if (tap && tap_in(&MAIN, tap_x, tap_y)) go(SC_CALIBRATE);
+        if (tap && tap_in(&MAIN, tap_x, tap_y)) {
+            if (!st.help_seen && st.runs == 0) help_open();
+            else go(SC_CALIBRATE);
+        }
+        break;
+    case SC_HELP:
+        // The MAIN button turns the pages, like every page here; swipe right goes back.
+        if (ges->swipe_right && st.help_page > 0) {
+            st.help_page--;
+            st.dirty = true;
+        } else if (tap && tap_in(&MAIN, tap_x, tap_y)) {
+            if (++st.help_page >= SF_HELP_PAGES) help_done();
+            else st.dirty = true;
+        }
         break;
     case SC_CALIBRATE:
         sf_calibration_add(&st.calib, st.grav, st.ms);
@@ -825,14 +884,13 @@ static void sf_update(float dt) {
 static void sf_draw(void) {
     if (!g.cv) return;
     if (T->menu_is_open()) {
-        char best[16], wins_line[16];
-        snprintf(best, sizeof(best), "%d", st.best);
-        snprintf(wins_line, sizeof(wins_line), "%u/%u", (unsigned)st.wins, (unsigned)st.runs);
+        char rec[24];
+        snprintf(rec, sizeof(rec), "%d W%u/%u", st.best, (unsigned)st.wins, (unsigned)st.runs);
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"RESTART GAME", "GO", T->ui_color(TAT_UI_ACCENT)},
-            {"BEST", best, T->ui_color(TAT_UI_LABEL)},
-            {st.wins || st.runs ? "WINS" : "RUNS", wins_line, T->ui_color(TAT_UI_LABEL)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
+            {"RECORD", rec, T->ui_color(TAT_UI_LABEL)},
         };
         T->menu_draw(rows, 4, "PAUSED");
         return;
@@ -845,6 +903,7 @@ static void sf_draw(void) {
     px = T->canvas_pixels(g.cv);
     switch (st.screen) {
     case SC_TITLE: title(st.ms); break;
+    case SC_HELP: help_pages(st.ms); break;
     case SC_CALIBRATE: {
         SfGrav n;
         calibration_page(st.ms, st.bank, sf_calibration_progress(&st.calib),
@@ -884,6 +943,7 @@ static int parse_int(const char **s) {
 void tat_dbg(const char *cmd) {
     if (!T || !st.run) return;
     if (!strcmp(cmd, "title")) { go(SC_TITLE); return; }
+    if (!strcmp(cmd, "help")) { help_open(); return; }
     if (!strcmp(cmd, "calibrate")) { go(SC_CALIBRATE); return; }
     if (!strcmp(cmd, "brief")) { go(SC_BRIEF); return; }
     if (!strcmp(cmd, "start")) { debug_stage(SF_SQUADRON); return; }
@@ -991,6 +1051,7 @@ static void sf_begin(const tat_api_t *api) {
     st.neutral.z = 0;
     sf_restart(st.run, st.seed);
     T->save_get("best", &st.best, 999999);
+    T->save_get("help1", &st.help_seen, 0);
     uint8_t blob[SF_CAREER_LEN];
     career_unpack(blob, T->save_blob_get("career", blob, SF_CAREER_LEN));
     T->log("ready, best %d, %u runs %u wins", st.best, (unsigned)st.runs, (unsigned)st.wins);
@@ -1000,7 +1061,7 @@ static void sf_begin(const tat_api_t *api) {
 static void sf_enter(void) { st.dirty = true; }
 
 static bool sf_keep_awake(void) {
-    return st.run && st.screen == SC_FLIGHT && sf_playing(st.run->stage);
+    return st.run && (st.screen == SC_HELP || (st.screen == SC_FLIGHT && sf_playing(st.run->stage)));
 }
 
 static void sf_unload(void) {

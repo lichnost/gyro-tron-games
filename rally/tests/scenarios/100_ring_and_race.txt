@@ -4,10 +4,17 @@ target rally
 seed 1
 title The ring page, the countdown, the grid
 
+wait 0.8
+shot help1.png
+tap 233 233
+wait 0.4
+shot help2.png
+tap 233 233
+wait_log "screen=rally_calibrate" 5
 wait 1.2
 shot ring.png
 tap 233 233
-wait_log screen=rally_race 5
+wait_log "screen=rally_race" 5
 wait 1.2
 shot countdown.png
 wait 2.2

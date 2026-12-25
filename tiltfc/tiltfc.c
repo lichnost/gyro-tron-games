@@ -52,8 +52,9 @@ static const tat_api_t *T;
 // #define FC_DEBUG 1
 // #define FC_AUTOPLAY 1
 
-enum { SC_CALIBRATE, SC_KICKOFF, SC_MATCH, SC_GOAL, SC_FULLTIME };
-static const char *const SCREEN_NAME[] = {"calibrate", "kickoff", "match", "goal", "fulltime"};
+enum { SC_HELP, SC_CALIBRATE, SC_KICKOFF, SC_MATCH, SC_GOAL, SC_FULLTIME };
+static const char *const SCREEN_NAME[] = {"help", "calibrate", "kickoff", "match", "goal", "fulltime"};
+#define FC_HELP_PAGES 2
 
 static struct {
     tat_canvas_t *cv;
@@ -62,7 +63,8 @@ static struct {
     FcGrav neutral;
     FcVec tilt;              // this frame's tilt away from the neutral, milli-g
     int screen;
-    int save_wins, save_level, save_rung, save_taught;
+    int help_page, help_prev;   // the welcome wizard's page, and the screen it returns to
+    int save_wins, save_level, save_rung, save_taught, help_seen;
     bool dirty, tap_pending;
     uint32_t ms, page_ms, step_ms, press_ms, debug_ms, seed;
     uint16_t match_no;
@@ -729,6 +731,27 @@ static void paint_card(void) {
     }
 }
 
+// The welcome wizard, in the how-to card's language: the shaded court, the kid waiting
+// on it, the chalk lines and the start pill. A tap moves on, a swipe right steps back.
+static void paint_help(void) {
+    const uint8_t accent = C_SUN;
+    card_shade();
+    char pg[32];
+    snprintf(pg, sizeof(pg), "%d OF %d", g.help_page + 1, FC_HELP_PAGES);
+    card_text(pg, FC_CX, 150, FC_SUN_RGB, false);
+    if (g.help_page == 0) {
+        card_text("Tilt steers the kid.", FC_CX, 220, C_WHITE_RGB, false);
+        card_text("With the ball a tap", FC_CX, 262, C_WHITE_RGB, false);
+        card_text("passes or shoots.", FC_CX, 304, C_WHITE_RGB, false);
+    } else {
+        card_text("No ball: a tap slides", FC_CX, 220, C_WHITE_RGB, false);
+        card_text("the taker. First to", FC_CX, 262, C_WHITE_RGB, false);
+        card_text("three wins.", FC_CX, 304, C_WHITE_RGB, false);
+    }
+    round_box(FC_CX - ds(144), ds(372), FC_CX + ds(144), ds(428), ds(28), accent);
+    card_text(g.help_page == FC_HELP_PAGES - 1 ? "Tip to play" : "Read on", FC_CX, 387, FC_INK_RGB, false);
+}
+
 // A street-name plate under the big words (render.cpp's banner and plateAt): its shadow on the court, a
 // white rim round its face, the word in Rubik and its `sub` under it. `top` is the word's ink top, panel px.
 static void paint_banner(const char *s, int top, const char *sub, int plate) {
@@ -825,6 +848,14 @@ static void paint_fulltime(void) {
 
 static void draw_page(void) {
     switch (g.screen) {
+    case SC_HELP: {
+        paint_court();
+        player_shadow(fx(0), fy(0));
+        FcPlayer kid = {{0, 0}, {0, 0}, {0, -1}, 0, 0, 0};
+        paint_player(fx(0), fy(0), kid.face, 0, false);
+        paint_help();
+        break;
+    }
     case SC_CALIBRATE: {
         paint_court();
         player_shadow(fx(0), fy(0));
@@ -849,7 +880,7 @@ static void draw_page(void) {
 
 // The pixels on show, named small enough to compare in one memcmp. The live pages (kickoff, match, goal)
 // animate and redraw every frame; the calibrate and full-time pages are static between state changes.
-static bool page_static(void) { return g.screen == SC_CALIBRATE || g.screen == SC_FULLTIME; }
+static bool page_static(void) { return g.screen == SC_HELP || g.screen == SC_CALIBRATE || g.screen == SC_FULLTIME; }
 
 static struct {
     int screen, card_key, ft_key;
@@ -858,6 +889,7 @@ static struct {
 static bool sig_current(void) {
     memset(&sig, 0, sizeof(sig));
     sig.screen = g.screen;
+    if (g.screen == SC_HELP) sig.card_key = g.help_page + 1;
     if (g.screen == SC_CALIBRATE)
         sig.card_key = (int)(fc_card_ring(&g.card) * 72) + (g.card.phase << 8) + (fc_card_elbows(&g.card) ? 1 << 16 : 0);
     if (g.screen == SC_FULLTIME) {
@@ -993,6 +1025,33 @@ static void update_match(float dt) {
 
 static FcGrav grav_now(void);
 
+// The welcome wizard: shown once before the grip lesson (a visit that has never
+// finished a match, and has not read it yet), always reachable from the pause menu.
+static void help_open(int from) {
+    g.help_prev = from;
+    g.help_page = 0;
+    go(SC_HELP);
+}
+
+static void help_done(void) {
+    if (!g.help_seen) {
+        g.help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    go(g.help_prev);
+}
+
+static void update_help(void) {
+    const tat_gestures_t *ges = T->gestures();
+    if (ges->swipe_right) {
+        if (g.help_page > 0) g.help_page--;
+        g.dirty = true;
+    } else if (ges->tap && g.ms - g.page_ms >= 250) {
+        if (++g.help_page >= FC_HELP_PAGES) help_done();
+        else g.dirty = true;
+    }
+}
+
 static void update_calibrate(void) {
 #if FC_AUTOPLAY
     g.neutral = (FcGrav){0, 0, 1000};
@@ -1030,6 +1089,10 @@ static void mk_update(float dt) {
             go(SC_CALIBRATE);
             T->menu_close();
             break;
+        case 2:   // the wizard, over whatever screen asked for it
+            T->menu_close();
+            help_open(g.screen);
+            break;
         }
         if (!T->menu_is_open()) g.dirty = true;
         return;
@@ -1049,6 +1112,7 @@ static void mk_update(float dt) {
     T->log("fc frame ms=%u screen=%d", g.ms, g.screen);
 #endif
     switch (g.screen) {
+    case SC_HELP: update_help(); break;
     case SC_CALIBRATE: update_calibrate(); break;
     case SC_KICKOFF:
         if (g.ms - g.page_ms >= FC_KICKOFF_MS) go(SC_MATCH);
@@ -1084,9 +1148,10 @@ static void mk_draw(void) {
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"NEW MATCH", "GO", T->ui_color(TAT_UI_ACCENT)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
             {"SCORE", score, T->ui_color(TAT_UI_LABEL)},
         };
-        T->menu_draw(rows, 3, "PAUSED");
+        T->menu_draw(rows, 4, "PAUSED");
         return;
     }
 
@@ -1145,12 +1210,17 @@ static void mk_begin(const tat_api_t *api) {
     T->save_get("level", &g.save_level, FC_LEVELS);
     T->save_get("rung", &g.save_rung, FC_RUNGS + 1);
     T->save_get("taught", &g.save_taught, 2);
+    T->save_get("help1", &g.help_seen, 0);
+#if FC_AUTOPLAY
+    g.help_seen = 1;   // the bot has read it
+#endif
     if (g.save_wins == 0 && !g.save_taught) g.save_rung = 1;   // no save: the first step after the teaching round
     if (g.save_rung > FC_RUNGS || g.save_level) g.save_rung = 0;
     g.seed = (uint32_t)(T->now_us() / 1000);   // the time the game opened: another visit, other matches
     memset(&g.match, 0, sizeof(g.match));      // no match until the how-to card's move: 0-0
     T->log("tiltfc ready, wins %d level %d rung %d", g.save_wins, g.save_level, g.save_rung);
-    go(SC_CALIBRATE);
+    if (!g.save_taught && !g.help_seen) help_open(SC_CALIBRATE);
+    else go(SC_CALIBRATE);
 }
 
 static void mk_unload(void) {

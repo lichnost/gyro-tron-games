@@ -71,8 +71,9 @@ static int isqrt(int v) {
 // #define TG_DEBUG 1
 // #define TG_AUTOPLAY 1
 
-enum { SC_TITLE, SC_CARD, SC_COUNT, SC_PLAY, SC_OVER, SC_WIN };
-static const char *const SCREEN_NAME[] = {"title", "card", "count", "play", "over", "win"};
+enum { SC_HELP, SC_TITLE, SC_CARD, SC_COUNT, SC_PLAY, SC_OVER, SC_WIN };
+static const char *const SCREEN_NAME[] = {"help", "title", "card", "count", "play", "over", "win"};
+#define TG_HELP_PAGES 2
 
 // The look's colors, the original's palette.
 #define TG_RGB_BG 0x03040a
@@ -104,6 +105,8 @@ static struct {
     int you;
     bool dirty, hopped_out, card_next, taught, to_title;
     int taught_int;
+    int help_page, help_prev;   // the welcome wizard's page, and the screen it returns to
+    int help_seen;
     uint32_t ms, page_ms, step_ms, debug_ms, seed, rounds, over_hold;
     uint8_t *lum;        // every palette index's brightness (the 565 channels' r*2+g+b), for where-brighter
     uint8_t *layer;      // the trail layer, painted incrementally (canvas px)
@@ -708,6 +711,7 @@ static void effects(void) {
 
 static void start_match(void);
 static void new_round(void);
+static void help_open(int from);
 
 static void go(int s) {
     g.screen = s;
@@ -831,6 +835,29 @@ static void paint_card_page(void) {
         round_box(ds(TG_CX) - ds(144), ds(372), ds(TG_CX) + ds(144), ds(428), ds(28), accent_c);
         card_text("TURN TO START", ds(TG_CX), 387, pill_ink, false);
     }
+}
+
+// The welcome wizard, in the how-to card's language: the arena shaded under it, the
+// lines, the lime pill. A tap moves on, a swipe right steps back; the last tap hands
+// over to the grip lesson.
+static void paint_help_page(void) {
+    card_shade();
+    const uint32_t ink = TG_RGB_INK, accent = mix_rgb(TG_RGB_BG, TG_RGB_LIME, 60), pill_ink = TG_RGB_LIME;
+    const uint8_t accent_c = make_col(accent);
+    char pg[32];
+    snprintf(pg, sizeof(pg), "%d OF %d", g.help_page + 1, TG_HELP_PAGES);
+    card_text(pg, ds(TG_CX), 150, accent, false);
+    if (g.help_page == 0) {
+        card_text("TILT STEERS YOUR", ds(TG_CX), 220, ink, false);
+        card_text("TRAIL. CROSSING", ds(TG_CX), 262, ink, false);
+        card_text("A LINE MEANS OUT.", ds(TG_CX), 304, ink, false);
+    } else {
+        card_text("OUTLAST THE THREE", ds(TG_CX), 220, ink, false);
+        card_text("BOTS. A TAP HOPS", ds(TG_CX), 262, ink, false);
+        card_text("ONCE. TEN WINS.", ds(TG_CX), 304, ink, false);
+    }
+    round_box(ds(TG_CX) - ds(144), ds(372), ds(TG_CX) + ds(144), ds(428), ds(28), accent_c);
+    card_text(g.help_page == TG_HELP_PAGES - 1 ? "TURN TO LEARN" : "MORE", ds(TG_CX), 387, pill_ink, false);
 }
 
 // ---------------------------------------------------------------- the pages: title, over, win
@@ -975,6 +1002,7 @@ static void draw_page(void) {
     }
     if (g.screen == SC_OVER) paint_over_page();
     if (g.screen == SC_WIN) paint_win_page();
+    if (g.screen == SC_HELP) paint_help_page();
     if (g.screen == SC_CARD) paint_card_page();
     if (g.screen == SC_TITLE) paint_title_page();
     T->canvas_present(g.cv);
@@ -999,7 +1027,8 @@ static void new_round(void) {
     if (g.card_next) {
         g.card_next = false;
         tg_card_begin(&g.card, TG_WHEEL, true);
-        go(SC_CARD);
+        if (!g.help_seen) help_open(SC_CARD);   // the wizard first, the grip lesson after it
+        else go(SC_CARD);
         return;
     }
     if (g.to_title) {   // the title shows the fresh round's arena behind its plate
@@ -1093,6 +1122,33 @@ static void update_play(float dt) {
     go(SC_OVER);
 }
 
+// The welcome wizard: shown once before the grip lesson (a visit that has never
+// finished the card, and has not read it yet), always reachable from the pause menu.
+static void help_open(int from) {
+    g.help_prev = from;
+    g.help_page = 0;
+    go(SC_HELP);
+}
+
+static void help_done(void) {
+    if (!g.help_seen) {
+        g.help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    go(g.help_prev);
+}
+
+static void update_help(void) {
+    const tat_gestures_t *ges = T->gestures();
+    if (ges->swipe_right) {
+        if (g.help_page > 0) g.help_page--;
+        g.dirty = true;
+    } else if (ges->tap && g.ms - g.page_ms >= 250) {
+        if (++g.help_page >= TG_HELP_PAGES) help_done();
+        else g.dirty = true;
+    }
+}
+
 static void tg_update(float dt) {
     if (!g.cv) return;
     if (dt > 1.0f / 20) dt = 1.0f / 20;
@@ -1107,6 +1163,10 @@ static void tg_update(float dt) {
             start_match();
             T->menu_close();
             break;
+        case 2:   // the wizard, over whatever screen asked for it
+            T->menu_close();
+            help_open(g.screen);
+            break;
         }
         if (!T->menu_is_open()) g.dirty = true;
         return;
@@ -1118,6 +1178,7 @@ static void tg_update(float dt) {
     (void)in;
 
     switch (g.screen) {
+    case SC_HELP: update_help(); break;
     case SC_CARD: {
 #if TG_AUTOPLAY
         stick_settle_on((TgGrav){0, 1000, 0});
@@ -1162,9 +1223,10 @@ static void tg_draw(void) {
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"NEW MATCH", "GO", T->ui_color(TAT_UI_ACCENT)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
             {"YOU - THEM", score, T->ui_color(TAT_UI_LABEL)},
         };
-        T->menu_draw(rows, 3, "PAUSED");
+        T->menu_draw(rows, 4, "PAUSED");
         return;
     }
 
@@ -1201,6 +1263,10 @@ static void tg_begin(const tat_api_t *api) {
     g.seed = (uint32_t)(T->now_us() / 1000) | 1;
     stick_arm();
     T->save_get("taught", &g.taught_int, 2);   // a visit that never finished the card teaches the grip
+    T->save_get("help1", &g.help_seen, 0);
+#if TG_AUTOPLAY
+    g.help_seen = 1;   // the bot has read it
+#endif
     g.taught = g.taught_int != 0;
     g.card_next = !g.taught;   // taught: the title; else the card over the first round
     g.to_title = g.taught;

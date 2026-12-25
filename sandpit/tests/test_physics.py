@@ -32,6 +32,12 @@ class Jar:
         # under way before the first fixture command. Without this, a fixture runs
         # against zero gravity - no frame has fed the game the sensor yet.
         self.c.run(0.5)
+        # The launch opens on the how-to card; a tap puts it away. Its press pours
+        # nothing - the glass takes no finger while the card is up.
+        self.c.touch = (True, 233, 233)
+        self.c.step()
+        self.c.touch = (False, 0, 0)
+        self.c.step()
         if empty:
             self.dbg("clear", re.compile(r"sandpit_state cleared"))
 

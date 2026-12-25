@@ -1,9 +1,15 @@
 {
-  "_note": "Every string sandpit draws, in the screen-pixel box it lives in: the tools row's chips are 66x54 at y 364, labels scale 1, not bold (LOOK.md: bold is for scale >= 2). tools/textfit_check.py renders each one through the real console font and fails on overflow; games/sandpit/tests/test_content.py runs it.",
+  "_note": "Every string sandpit draws, in the screen-pixel box it lives in: the tools row's chips are 66x54 at y 364, labels scale 1, not bold (LOOK.md: bold is for scale >= 2); the welcome card's panel is 306 wide at x 80, its lines scale 1 bold. tools/textfit_check.py renders each one through the real console font and fails on overflow; games/sandpit/tests/test_content.py runs it.",
   "strings": [
     {"text": "SAND", "box": [92, 364, 66, 54], "scale": 1},
     {"text": "WATER", "box": [164, 364, 66, 54], "scale": 1},
     {"text": "STONE", "box": [236, 364, 66, 54], "scale": 1},
-    {"text": "ERASE", "box": [308, 364, 66, 54], "scale": 1}
+    {"text": "ERASE", "box": [308, 364, 66, 54], "scale": 1},
+    {"text": "SANDPIT", "box": [80, 132, 306, 44], "scale": 2},
+    {"text": "TIP THE WATCH -", "box": [80, 176, 306, 24], "scale": 1, "bold": true},
+    {"text": "THE PILE OBEYS", "box": [80, 200, 306, 24], "scale": 1, "bold": true},
+    {"text": "TOUCH POURS THE TOOL", "box": [80, 228, 306, 24], "scale": 1, "bold": true},
+    {"text": "PWR OR A JOLT STIRS", "box": [80, 252, 306, 24], "scale": 1, "bold": true},
+    {"text": "TAP TO PLAY", "box": [80, 292, 306, 24], "scale": 1, "bold": true}
   ]
 }

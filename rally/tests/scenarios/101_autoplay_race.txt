@@ -9,6 +9,6 @@ title The bot races a full race
 
 wait 30
 shot racing.png
-wait_log rl.finish 200
+wait_log "rl.finish" 200
 wait 0.8
 shot results.png

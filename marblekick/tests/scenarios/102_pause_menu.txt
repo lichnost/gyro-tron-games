@@ -1,17 +1,31 @@
 # Swipe left opens the console pause menu with the game's rows; RESTART LEVEL plays
-# the level again.
+# the level again, HOW TO PLAY opens the wizard over the frozen run and returns to it.
 target marblekick
 seed 1
-title The pause menu and its restart row
+title The pause menu: restart, and the wizard row
 
 flat 1
 wait 1.6
 tap 233 233
-wait_log screen=marblekick_play
+wait 0.4
+tap 233 233
+wait_log "screen=marblekick_calibrate"
+wait 1.6
+tap 233 233
+wait_log "screen=marblekick_play"
 swipe 300 233 150 233 0.25
 wait 0.6
 shot menu.png
-tap 233 195
-wait_log screen=marblekick_play
+tap 233 261
+wait_log "screen=marblekick_help"
+wait 0.4
+tap 233 233
+wait 0.4
+tap 233 233
+wait_log "screen=marblekick_play"
+swipe 300 233 150 233 0.25
+wait 0.6
+tap 233 197
+wait_log "screen=marblekick_play"
 wait 0.4
 shot restarted.png

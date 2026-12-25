@@ -38,8 +38,14 @@ on Porthole, so the tilt rotation in `calib.c` aims at the other pole.
   THEY SCORED / OOPS! and the kickoff's count, the TAP TO KICK hint strip, the Full
   time tiles and the how-to card's words.
 - **The shell**: Porthole's leave sign becomes the console pause menu (swipe left:
-  sound, new match, the score). The Full time page's diamond go sign stays, its shadow
-  with it, as do the chalk chevrons and the own goal's chalk arrow.
+  sound, new match, HOW TO PLAY, the score). The Full time page's diamond go sign
+  stays, its shadow with it, as do the chalk chevrons and the own goal's chalk arrow.
+- **The welcome wizard** fronts a first visit (never finished a match, never read it):
+  two pages in the how-to card's language over the shaded court - tilt steers, a tap
+  passes or shoots; the slide and first-to-three - then the card's grip lesson. A tap
+  moves on, a swipe right steps back; the pause menu's HOW TO PLAY row opens it over
+  the frozen screen and returns where it came from. The flag is the `help1` int save
+  key.
 - **The seed** of a match is the time the game opened plus the match number (the
   original used the same), so the emulator replays matches deterministically.
 

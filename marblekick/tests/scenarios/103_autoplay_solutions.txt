@@ -7,6 +7,6 @@ seed 1
 define MK_AUTOPLAY
 title The recorded solutions score all twelve levels
 
-wait_log mk.autoplay.done 180
+wait_log "mk.autoplay.done" 180
 wait 1.5
 shot done.png

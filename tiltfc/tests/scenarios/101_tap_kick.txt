@@ -7,7 +7,12 @@ title Run up the court and kick
 flat 1
 wait 1.6
 tap 233 233
-wait_log screen=tiltfc_match 6
+wait 0.4
+tap 233 233
+wait_log "screen=tiltfc_calibrate" 5
+wait 1.6
+tap 233 233
+wait_log "screen=tiltfc_match" 6
 pitch 100
 flat 0
 wait 1.2

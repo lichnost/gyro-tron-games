@@ -54,8 +54,9 @@ static const tat_api_t *T;
 // #define RL_DEBUG 1
 // #define RL_AUTOPLAY 1
 
-enum { SC_TRACKS, SC_CALIBRATE, SC_RACE, SC_RESULTS };
-static const char *const SCREEN_NAME[] = {"tracks", "calibrate", "race", "results"};
+enum { SC_HELP, SC_TRACKS, SC_CALIBRATE, SC_RACE, SC_RESULTS };
+static const char *const SCREEN_NAME[] = {"help", "tracks", "calibrate", "race", "results"};
+#define RL_HELP_PAGES 2
 
 // The chase view's geometry, the original's scaled onto the canvas (480 -> 233).
 #define HORIZON 109
@@ -78,7 +79,8 @@ static struct {
     RlControls ctl;      // fresh presses waiting for the next simulation step
     float steer;         // the smoothed wheel
     int screen, track;
-    int save_level[RL_TRACKS], save_br[RL_TRACKS], save_bl[RL_TRACKS];
+    int help_page, help_prev;   // the welcome wizard's page, and the screen it returns to
+    int save_level[RL_TRACKS], save_br[RL_TRACKS], save_bl[RL_TRACKS], help_seen;
     bool dirty, tap_boost, tap_rocket, btn_boost, btn_rocket;
     uint32_t ms, page_ms, step_ms, debug_ms, finish_hold;
     uint32_t seed, runs;
@@ -693,6 +695,31 @@ static void paint_calibrate(void) {
     }
 }
 
+// The welcome wizard, in the ring page's style: the quiet plate, the lines, the gold
+// pill. A tap moves on, a swipe right steps back; the last tap hands over to the grip
+// lesson, where the wheel pose settles the first race's neutral.
+static void paint_help(void) {
+    for (int y = 0; y < CW; y++) seg(y, 0, CW, C_PLATE);
+    T->canvas_fill_circle(g.cv, CC, CC, 66, C_INK);
+    T->canvas_fill_circle(g.cv, CC, CC, 64, C_PLATE);
+    char pg[32];
+    snprintf(pg, sizeof(pg), "%d OF %d", g.help_page + 1, RL_HELP_PAGES);
+    T->canvas_text_centered(g.cv, CC, 58, pg, C_GOLD, 1, true);
+    if (g.help_page == 0) {
+        T->canvas_text_centered(g.cv, CC, 96, "HOLD IT LIKE A WHEEL", C_CREAM, 1, true);
+        T->canvas_text_centered(g.cv, CC, 112, "TURN IT TO STEER.", C_CREAM, 1, true);
+        T->canvas_text_centered(g.cv, CC, 128, "GRAB THE CHARGES.", C_CREAM, 1, true);
+    } else {
+        T->canvas_text_centered(g.cv, CC, 96, "LEFT BOOSTS. RIGHT", C_CREAM, 1, true);
+        T->canvas_text_centered(g.cv, CC, 112, "FIRES THE ROCKET.", C_CREAM, 1, true);
+        T->canvas_text_centered(g.cv, CC, 128, "PWR BOOSTS TOO.", C_CREAM, 1, true);
+    }
+    const char *go_line = g.help_page == RL_HELP_PAGES - 1 ? "TO THE WHEEL" : "MORE";
+    const int w = T->text_width(go_line, 1, true) + 14;
+    T->canvas_fill_rect(g.cv, CC - w / 2, 152, w, 15, C_GOLD);
+    T->canvas_text_centered(g.cv, CC, 155, go_line, C_INK, 1, true);
+}
+
 // The finish, then this kid's records: the place says the rest (the original's results page).
 static void paint_results(void) {
     T->canvas_clear(g.cv, C_INK);
@@ -728,6 +755,7 @@ static void paint_results(void) {
 
 static void draw_page(void) {
     switch (g.screen) {
+    case SC_HELP: paint_help(); break;
     case SC_TRACKS: paint_tracks(); break;
     case SC_CALIBRATE: paint_calibrate(); break;
     case SC_RACE: paint_race(); break;
@@ -825,10 +853,10 @@ static RcGrav grav_now(void) {
 }
 
 static void simulate(float dt) {
-    const RcGrav grav = grav_now();
 #if RL_AUTOPLAY
     const float target = bot_steer();
 #else
+    const RcGrav grav = grav_now();
     const float target = rc_steer(grav, g.neutral);
 #endif
     float frame_ms = dt * 1000;
@@ -895,6 +923,33 @@ static void update_results(void) {
     else if (abs(ges->x / SCALE - (CC + 48)) <= 32 && abs(ges->y / SCALE - 128) <= 11) go(SC_TRACKS);
 }
 
+// The welcome wizard: shown once before the grip lesson (a first visit that has not
+// read it yet), always reachable from the pause menu. It returns where it came from.
+static void help_open(int from) {
+    g.help_prev = from;
+    g.help_page = 0;
+    go(SC_HELP);
+}
+
+static void help_done(void) {
+    if (!g.help_seen) {
+        g.help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    go(g.help_prev);
+}
+
+static void update_help(void) {
+    const tat_gestures_t *ges = T->gestures();
+    if (ges->swipe_right) {
+        if (g.help_page > 0) g.help_page--;
+        g.dirty = true;
+    } else if (ges->tap && g.ms - g.page_ms >= 250) {
+        if (++g.help_page >= RL_HELP_PAGES) help_done();
+        else g.dirty = true;
+    }
+}
+
 static void rl_update(float dt) {
     if (!g.cv) return;
     if (dt > 1.0f / 20) dt = 1.0f / 20;
@@ -911,6 +966,10 @@ static void rl_update(float dt) {
                 go(SC_TRACKS);
             }
             T->menu_close();
+            break;
+        case 2:   // the wizard, over whatever screen asked for it
+            T->menu_close();
+            help_open(g.screen);
             break;
         }
         if (!T->menu_is_open()) g.dirty = true;
@@ -933,6 +992,7 @@ static void rl_update(float dt) {
     }
 
     switch (g.screen) {
+    case SC_HELP: update_help(); break;
     case SC_TRACKS: update_tracks(); break;
     case SC_CALIBRATE: {
 #if RL_AUTOPLAY
@@ -962,9 +1022,10 @@ static void rl_draw(void) {
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"QUIT RACE", "GO", g.screen == SC_RACE ? T->ui_color(TAT_UI_DANGER) : T->ui_color(TAT_UI_LABEL)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
             {"LAP", laps, T->ui_color(TAT_UI_LABEL)},
         };
-        T->menu_draw(rows, 3, "PAUSED");
+        T->menu_draw(rows, 4, "PAUSED");
         return;
     }
 
@@ -1056,6 +1117,7 @@ static void rl_begin(const tat_api_t *api) {
         snprintf(key, sizeof(key), "bl%d", i);
         T->save_get(key, &g.save_bl[i], 0);
     }
+    T->save_get("help1", &g.help_seen, 0);
     g.seed = (uint32_t)(T->now_us() / 1000);
     g.track = 0;
     memset(&g.race, 0, sizeof(g.race));
@@ -1066,7 +1128,9 @@ static void rl_begin(const tat_api_t *api) {
     start_race();
     T->log("rl autoplay race seed=%u", g.race.seed);
 #else
-    go(g.save_br[0] || g.save_br[1] || g.save_br[2] || g.save_br[3] ? SC_TRACKS : SC_CALIBRATE);
+    const bool fresh = !(g.save_br[0] || g.save_br[1] || g.save_br[2] || g.save_br[3]);
+    if (fresh && !g.help_seen) help_open(SC_CALIBRATE);
+    else go(fresh ? SC_CALIBRATE : SC_TRACKS);
 #endif
 }
 

@@ -16,6 +16,9 @@
 //   PWR, swipe left - pause menu
 //   BOOT        - home (console-wide)
 //
+// A first launch opens on the welcome wizard (HOW TO PLAY, two pages, also in the
+// pause menu) before the READY banner; the "seen it" flag is the "help1" save key.
+//
 // The board is a 15x15 grid of 14px tiles, 210px, centred on the 233px canvas; the
 // square outgrows the inscribed one, so its diagonal corners are cut by the round
 // screen - only void corner cells land in the cut, and the maze's corridors reach
@@ -95,7 +98,8 @@ typedef struct {
     float t;      // pen countdown
 } Ghost;
 
-enum { READY, PLAYING, DYING, LEVEL_CLEAR, GAME_OVER };
+enum { READY, PLAYING, DYING, LEVEL_CLEAR, GAME_OVER, HELP };
+#define HELP_PAGES 2
 enum { MODE_SCATTER, MODE_CHASE };
 
 // the mane is in canvas px/s, tuned to the 14px tile - near the original's tiles-per-second.
@@ -127,6 +131,9 @@ static struct {
     int level, lives, score, best;
     int phase;
     float phase_t;
+    int help_seen;               // the welcome wizard has been read through once
+    int help_page;               // the wizard page on screen while phase is HELP
+    int help_prev;               // the phase the wizard returns to when it is done
     float time;                  // runs while playing: pellet blink, skirt wiggle
     float anim_t;                // the man's chewing
     float freeze_t;              // a beat after eating a ghost
@@ -774,6 +781,30 @@ static void new_game(void)
     sfx_ready();
 }
 
+// The welcome wizard: shown once before the first run, always reachable from the
+// pause menu. It sits over the waiting board, so the phase it was opened from is
+// what it returns to.
+static void help_open(void)
+{
+    g.help_prev = g.phase;
+    g.help_page = 0;
+    g.phase = HELP;
+    g.phase_t = 0;
+    T->log("screen=tiltman_help");
+}
+
+static void help_done(void)
+{
+    if (!g.help_seen) {
+        g.help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    g.phase = g.help_prev;
+    g.phase_t = 0;
+    T->log("screen=tiltman_ready");
+    if (g.help_prev == READY) sfx_ready();   // the boot jingle waited for the wizard
+}
+
 // ---------------------------------------------------------------- eating
 
 static void start_fright(void)
@@ -1345,6 +1376,33 @@ static void banner3(const char *top, const char *mid, const char *bottom, uint8_
     T->canvas_banner(g.cv, CC, CC - 4 - lines * 6, CW - 60, &b);
 }
 
+// A wizard page over the waiting board: a bordered panel with the man and a ghost
+// for company on the first page, the page count and the tap hint at its foot.
+static void draw_help(void)
+{
+    T->canvas_fill_rect(g.cv, 40, 64, CW - 80, 110, g.c_panel);
+    T->canvas_rect(g.cv, 40, 64, CW - 80, 110, g.c_accent);
+    T->canvas_text_centered(g.cv, CC, 74, "HOW TO PLAY", g.c_accent, 2, true);
+
+    if (g.help_page == 0) {
+        draw_man_shape(CC - 24.0f, 104, D_RIGHT, 0.3f, 5.9f, g.c_man);
+        draw_ghost_shape(CC + 24.0f, 104, D_DOWN, g.c_red, 0, false, false, 0);
+        T->canvas_text_centered(g.cv, CC, 120, "LEAN TO STEER", g.c_text, 1, true);
+        T->canvas_text_centered(g.cv, CC, 132, "EAT ALL THE DOTS", g.c_text, 1, true);
+        T->canvas_text_centered(g.cv, CC, 144, "BIG DOTS EAT GHOSTS", g.c_dim, 1, true);
+    } else {
+        T->canvas_text_centered(g.cv, CC, 104, "PWR OR SWIPE LEFT", g.c_text, 1, true);
+        T->canvas_text_centered(g.cv, CC, 116, "PAUSES THE RUN", g.c_text, 1, true);
+    }
+
+    char pg[32];
+    snprintf(pg, sizeof(pg), "%d/%d", g.help_page + 1, HELP_PAGES);
+    T->canvas_text_centered(g.cv, CC, 154, pg, g.c_dim, 1, true);
+    T->canvas_text_centered(g.cv, CC, 164,
+                            g.help_page == HELP_PAGES - 1 ? "TAP TO PLAY" : "TAP TO CONTINUE",
+                            g.c_accent, 1, true);
+}
+
 static void draw(void)
 {
     if (!g.cv) return;
@@ -1355,6 +1413,7 @@ static void draw(void)
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"RESTART GAME", "GO", T->ui_color(TAT_UI_ACCENT)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
             {"BEST", best, T->ui_color(TAT_UI_LABEL)},
         };
         T->menu_draw(rows, 3, "PAUSED");
@@ -1419,6 +1478,9 @@ static void draw(void)
 
     char mid[32], bottom[32];
     switch (g.phase) {
+    case HELP:
+        draw_help();
+        break;
     case READY:
         banner3(g.level == 1 && g.score == 0 ? "TILTMAN" : "READY!",
                 g.level == 1 && g.score == 0 ? "TILT TO STEER" : NULL, NULL, g.c_accent);
@@ -1468,7 +1530,9 @@ static void tm_begin(const tat_api_t *api)
     g.c_danger = T->canvas_color(g.cv, T->rgb(255, 84, 92));
 
     T->save_get("best", &g.best, 0);
+    T->save_get("help1", &g.help_seen, 0);
     new_game();
+    if (!g.help_seen) help_open();   // the wizard waits over the fresh board
     T->log("ready, best %d", g.best);
 }
 
@@ -1492,12 +1556,26 @@ static void tm_update(float dt)
             new_game();
             T->menu_close();
             break;
+        case 2:
+            T->menu_close();
+            help_open();
+            break;
         }
         return;
     }
 
     const tat_input_t *in = T->input();
     switch (g.phase) {
+    case HELP: {
+        // Tap moves on, swipe right steps back - the platform's back gesture.
+        const tat_gestures_t *ges = T->gestures();
+        if (ges->swipe_right) {
+            if (g.help_page > 0) g.help_page--;
+        } else if (ges->tap) {
+            if (++g.help_page >= HELP_PAGES) help_done();
+        }
+        break;
+    }
     case READY:
         if (g.phase_t > 1.6f) {
             g.phase = PLAYING;
@@ -1544,7 +1622,8 @@ static void tm_update(float dt)
 
 static bool tm_keep_awake(void)
 {
-    return (g.phase == READY || g.phase == PLAYING || g.phase == DYING) && !T->menu_is_open();
+    return (g.phase == READY || g.phase == PLAYING || g.phase == DYING || g.phase == HELP) &&
+           !T->menu_is_open();
 }
 
 static void tm_unload(void)

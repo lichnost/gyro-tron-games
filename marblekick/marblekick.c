@@ -55,8 +55,9 @@ static const tat_api_t *T;
 // width, in panel px, so the per-pixel net check agrees with what the ball can roll into.
 typedef struct { int half; float c, s; int x0, y0, x1, y1; } MkMouth;
 
-enum { SC_CALIBRATE, SC_PLAY, SC_GOAL, SC_DONE };
-static const char *const SCREEN_NAME[] = {"calibrate", "play", "goal", "done"};
+enum { SC_HELP, SC_CALIBRATE, SC_PLAY, SC_GOAL, SC_DONE };
+static const char *const SCREEN_NAME[] = {"help", "calibrate", "play", "goal", "done"};
+#define MK_HELP_PAGES 2
 
 static struct {
     tat_canvas_t *cv;
@@ -64,7 +65,8 @@ static struct {
     MkBall ball;
     MkGrav neutral;
     int screen, level;
-    int save_level, save_stars[12];
+    int help_page, help_prev;   // the welcome wizard's page, and the screen it returns to
+    int save_level, save_stars[12], help_seen;
     uint8_t got_stars;
     bool first_run, dirty;
     uint32_t ms, page_ms, step_ms, debug_ms;
@@ -755,8 +757,32 @@ static void paint_card(void) {
     }
 }
 
+// The welcome wizard, in the how-to card's language: the shaded tray, the chalk lines
+// and the brass pill. A tap moves on, a swipe right steps back; the last tap rolls.
+static void paint_help(void) {
+    card_shade();
+    char pg[32];
+    snprintf(pg, sizeof(pg), "%d OF %d", g.help_page + 1, MK_HELP_PAGES);
+    card_text(pg, CC, ds(120), C_BRASS, false);
+    if (g.help_page == 0) {
+        card_text("TIP THE TRAY GENTLY.", CC, ds(220), C_TEXT, false);
+        card_text("ROLL THE BALL IN THE", CC, ds(262), C_TEXT, false);
+        card_text("BRASS GOAL.", CC, ds(304), C_TEXT, false);
+    } else {
+        card_text("GRAB THE STARS. SWIPE", CC, ds(220), C_TEXT, false);
+        card_text("LEFT TO PAUSE OR PLAY", CC, ds(262), C_TEXT, false);
+        card_text("IT ALL AGAIN.", CC, ds(304), C_TEXT, false);
+    }
+    round_box(CC - ds(144), ds(372), CC + ds(144), ds(428), ds(28), C_BRASS);
+    card_text(g.help_page == MK_HELP_PAGES - 1 ? "TIP TO ROLL" : "READ ON", CC, ds(387), C_INK[0], false);
+}
+
 static void draw_page(void) {
     switch (g.screen) {
+    case SC_HELP:
+        paint_pitch(true);
+        paint_help();
+        break;
     case SC_CALIBRATE:
         paint_pitch(true);
         paint_card();
@@ -973,6 +999,34 @@ static void update_calibrate(void) {
     }
 }
 
+// The welcome wizard: shown once before the grip lesson (a visit that has never
+// finished a level, and has not read it yet), always reachable from the pause menu.
+// It returns to the screen it came from - the tray waits under it either way.
+static void help_open(int from) {
+    g.help_prev = from;
+    g.help_page = 0;
+    go(SC_HELP);
+}
+
+static void help_done(void) {
+    if (!g.help_seen) {
+        g.help_seen = 1;
+        T->save_set("help1", 1);
+    }
+    go(g.help_prev);
+}
+
+static void update_help(void) {
+    const tat_gestures_t *ges = T->gestures();
+    if (ges->swipe_right) {
+        if (g.help_page > 0) g.help_page--;
+        g.dirty = true;
+    } else if (ges->tap && g.ms - g.page_ms >= 250) {
+        if (++g.help_page >= MK_HELP_PAGES) help_done();
+        else g.dirty = true;
+    }
+}
+
 static void mk_update(float dt) {
     if (!g.cv) return;
     if (dt > 1.0f / 20) dt = 1.0f / 20;
@@ -985,6 +1039,10 @@ static void mk_update(float dt) {
             play(g.level);
             T->menu_close();
             break;
+        case 2:
+            T->menu_close();
+            help_open(g.screen);
+            break;
         }
         if (!T->menu_is_open()) g.dirty = true;
         return;
@@ -996,6 +1054,7 @@ static void mk_update(float dt) {
     }
 
     switch (g.screen) {
+    case SC_HELP: update_help(); break;
     case SC_CALIBRATE: update_calibrate(); break;
     case SC_PLAY: update_play(dt); break;
     case SC_GOAL: update_goal(); break;
@@ -1012,9 +1071,10 @@ static void mk_draw(void) {
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"RESTART LEVEL", "GO", T->ui_color(TAT_UI_ACCENT)},
+            {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
             {"LEVEL", lvl, T->ui_color(TAT_UI_LABEL)},
         };
-        T->menu_draw(rows, 3, "PAUSED");
+        T->menu_draw(rows, 4, "PAUSED");
         return;
     }
 
@@ -1091,11 +1151,16 @@ static void mk_begin(const tat_api_t *api) {
         snprintf(key, sizeof(key), "stars%d", i);
         T->save_get(key, &g.save_stars[i], MK_STARS + 1);
     }
+    T->save_get("help1", &g.help_seen, 0);
+#if MK_AUTOPLAY
+    g.help_seen = 1;   // the bot has read it
+#endif
     g.level = g.save_level < MK_NUM_LEVELS ? g.save_level : 0;
     g.first_run = g.save_level == 0;   // a visit that has never finished a level teaches the grip
     g.ball = mk_start(&MK_LEVELS[g.level]);
     T->log("marblekick ready, level %d", g.level + 1);
-    go(SC_CALIBRATE);
+    if (g.save_level == 0 && !g.help_seen) help_open(SC_CALIBRATE);
+    else go(SC_CALIBRATE);
 }
 
 static void mk_unload(void) {

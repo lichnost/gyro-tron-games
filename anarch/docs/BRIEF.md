@@ -62,9 +62,18 @@ python anarch/tests/run_scenarios.py                # the golden suite
   in play a tap is the jump's arming stroke or the weapon tap, above).
 - **The pause menu is the console's.** Swipe left opens it; it freezes the
   virtual clock, so nothing moves under it and no steps are replayed on
-  resume. Its rows are NEW GAME, RESTART LEVEL and MAP beside the console's
-  SOUND row (the console draws at most four rows; that is all there is room
-  for). RESUME is the console's own button; swipe right or PWR also resume.
+  resume. Its rows depend on where it opened from: while playing they are
+  NEW GAME, RESTART LEVEL and MAP beside the console's SOUND row (the console
+  draws at most four rows; that is all there is room for); on the story
+  screens and the map the NEW GAME/MAP slots give way to HOW TO PLAY (the
+  welcome wizard) and RESTART LEVEL. RESUME is the console's own button;
+  swipe right or PWR also resume.
+- **The welcome wizard.** A first player's story ends in four pages - MOVE,
+  LOOK, FIRE, JUMP - drawn with the core's own font over the frozen core, one
+  tap per page; the last tap drops the player into the level start. A
+  `dbg`-started or menu-restarted level is not the story's hand-off, so it
+  never interrupts a fixture. The "seen it" flag is the `help1` int save
+  key, beside the core's `save` blob.
 - **No exit item and no in-game pixel menu.** `SFG_CAN_EXIT` is 0 - BOOT is
   home and the console owns leaving. ANARCH's own menu state is unreachable;
   the outro's tap lands there and is redirected to the story text, because the
@@ -118,6 +127,7 @@ Screens log `screen=anarch_<page>` per transition (states of the core):
 | page | what it shows | moves on by |
 |---|---|---|
 | `intro` | the story text typing out, a monster blinking below | tap or PWR: level 0 |
+| `help` | the welcome wizard, four pages over the frozen core (first story hand-off, or the pause menu's HOW TO PLAY row) | tap: next page; swipe right: back; last tap: where it came from |
 | `level_start` | fade through black into the level | automatic, 1.5 s |
 | `playing` | first-person view, HUD, weapon | finish tile -> `win`; hp 0 -> `lose` |
 | `win` | the view with a "level done" overlay | drag right: next level (saves); drag left: next (no save); on the last level tap/PWR: `outro` |

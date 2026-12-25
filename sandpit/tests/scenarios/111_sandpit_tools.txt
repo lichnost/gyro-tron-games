@@ -3,7 +3,10 @@
 target sandpit
 title The tools row answers a tap
 
+# The how-to card is up at launch; dismiss it so the chips answer.
 wait 0.6
+tap 233 233
+expect_log "screen=sandpit_jar" 3
 dbg "settle 4000"
 tap 197 391
 expect_log "sandpit_state mode=water"

@@ -5,13 +5,21 @@ seed 1
 title The card, the count, the round
 
 wait 1.5
+shot help1.png
+tap 233 233
+wait 0.4
+shot help2.png
+tap 233 233
+wait_log "screen=tangle_card" 5
+wait 0.5
 shot card.png
+wait 1.0
 tap 233 233
 wait 0.6
 tap 233 233
-wait_log screen=tangle_count 5
+wait_log "screen=tangle_count" 5
 wait 1.2
 shot count.png
-wait_log screen=tangle_play 6
+wait_log "screen=tangle_play" 6
 wait 2.5
 shot play.png

@@ -9,6 +9,6 @@ title The bot plays a whole match
 
 wait 12
 shot round.png
-wait_log screen=tangle_win 200
+wait_log "screen=tangle_win" 200
 wait 0.5
 shot win.png

@@ -44,8 +44,14 @@ the other pole (`mk_from` in `calib.c`).
   held still round the board-and-hands picture, then the two lines in the 5×7 glyphs
   and the brass TIP TO START pill (a tap starts too), the picture rocking the move.
 - **Porthole's shell becomes the platform's**: the home knob stays as a bumper, and
-  leaving is the console's pause menu (swipe left: sound, restart level, level info,
-  the console's RESUME/HOME). Progress is `save_get`/`save_set` (`level`, `stars0..11`).
+  leaving is the console's pause menu (swipe left: sound, restart level, HOW TO PLAY,
+  level info, the console's RESUME/HOME). Progress is `save_get`/`save_set`
+  (`level`, `stars0..11`, plus the wizard's `help1` flag).
+- **The welcome wizard** fronts a first visit (never finished a level, never read it):
+  two pages in the how-to card's language - the shaded tray, the chalk lines, the
+  brass pill - the goal and the pause, then the card's grip lesson. A tap moves on, a
+  swipe right steps back. The pause menu's HOW TO PLAY row opens it over the frozen
+  page and returns where it came from.
 - **The Done page** keeps the original's grid (its coins and stars at the original's
   scaled positions); the confetti, the coins' best stars and the level coin on the
   play page (upper-left rim, where no goal ever turns) are the original's.

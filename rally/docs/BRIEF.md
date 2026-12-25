@@ -38,9 +38,16 @@ on Porthole, so the tilt rotation in `calib.c` aims at the other pole.
   onto the round 233×233 canvas. The place numeral sits at 12 o'clock in the Home sign's
   stead, the lap and the speed flanking it under the arc; PWR is Boost.
 - **The shell**: Porthole's pause page becomes the console pause menu (swipe left: sound,
-  quit race). The garage, the shop, the purse and the nearby-kids leaderboard are not
-  ported: the watch races stock, and the records are the kid's own (best race and lap per
-  track, saved). PWR is Boost; the Rocket button is tapped on screen.
+  quit race, HOW TO PLAY, the lap). The garage, the shop, the purse and the nearby-kids
+  leaderboard are not ported: the watch races stock, and the records are the kid's own
+  (best race and lap per track, saved). PWR is Boost; the Rocket button is tapped on
+  screen.
+- **The welcome wizard** fronts a first visit (no saved best, never read it), in the
+  ring page's style: the quiet plate with the two pages - hold it like a wheel, turn to
+  steer, grab the charges; left boosts, right fires the rocket, PWR boosts too - then
+  the grip lesson's ring. A tap moves on, a swipe right steps back. The pause menu's
+  HOW TO PLAY row opens it over the frozen screen; the flag is the `help1` int save
+  key.
 - **A race together** (the party over the radio) is not ported - the Gyro-Tron has no
   radio; the port races solo against the original's rivals.
 

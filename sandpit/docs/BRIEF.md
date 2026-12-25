@@ -38,16 +38,21 @@ and sinks, water levels, nothing moves uphill) in one small C file against
 ## Pages
 
 Screen names are the `screen=sandpit_jar` line the game logs on entry
-([GAME_API](../../../docs/reference/GAME_API.md#screen-names-and-debug-hooks-the-conventions-that-make-a-game-testable)):
+([GAME_API](../../../docs/reference/GAME_API.md#screen-names-and-debug-hooks-the-conventions-that-make-a-game-testable)),
+plus `screen=sandpit_welcome` while the how-to card is up:
 
 | Page | Shows | Goes to |
 | --- | --- | --- |
+| Welcome (`sandpit_welcome`) | the how-to card over the living jar: tip it, touch pours, PWR or a jolt stirs | Jar (a tap; its press pours nothing) |
 | Jar (`sandpit_jar`) | the jar, the tools row, whatever is in it | - (the only page; the pause menu and the power menu live over it) |
 
-Touch the glass pours the chosen tool; the tools row (SAND / WATER / STONE / ERASE)
-switches on a tap; a PWR click shakes; swipe left opens the console's pause menu
-(sound, RESTART GAME - which empties the jar and pours the opening stream again);
-BOOT is home.
+Every launch opens on the welcome card - the toy saves nothing, so it greets every
+open - and the pause menu's HOW TO PLAY row brings it back over the running jar. Touch
+the glass pours the chosen tool; the tools row (SAND / WATER / STONE / ERASE) switches
+on a tap; a PWR click shakes; swipe left opens the console's pause menu (sound,
+RESTART GAME - which empties the jar and pours the opening stream again - and HOW TO
+PLAY); BOOT is home. While the card is up the glass takes no finger: the dismissing
+tap pours nothing, and the jar keeps falling behind the panel.
 
 ## Module map
 
@@ -162,11 +167,11 @@ from the repo root; each needs the emulator's compiler):
 - `python games/sandpit/tests/test_physics.py` - the rulebook as tests (eight of
   them: conservation, the dead zone, leveling, downhill flow, the sink, the shake,
   stone, determinism). Seeded, so a failure replays.
-- `python games/sandpit/tests/test_content.py` - the tools row's labels fit their
-  chips.
+- `python games/sandpit/tests/test_content.py` - every declared string fits its box:
+  the tools row's labels their chips, the welcome card's lines their panel.
 - `python tools/playtest.py sandpit` - the scenarios: the jar and a finger's pour,
-  the tools row, the shake (goldens pin the settled jar, the tools row, the tipped
-  jar).
+  the tools row, the shake (each dismisses the welcome card first with its tap;
+  goldens pin the settled jar, the tools row, the tipped jar).
 
 The toy has no winnability layer: there is nothing to win, and the difficulty knobs
 do not exist. The physics suite above is the pyramid's layers 1 and 4 in one file -

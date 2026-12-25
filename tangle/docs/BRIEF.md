@@ -38,11 +38,15 @@ on Porthole, so the tilt rotation and every "face up" default aim the other way.
   title's TANGLE, the count's plate, the hints, the score row, the round card and the
   Win page's lime AGAIN button. The title page is back: a visit that has finished the
   card opens on it, PLAY starts the match; a first visit teaches instead.
-- **The shell**: the first visit opens on the how-to card's WHEEL pose (calib.c - the
-  port Marble Kick and Rally share) over the round about to start; its settled neutral
-  is the count's hold, and finishing it marks the game taught. Swipe left opens the
-  console pause menu. Porthole's exit sign, Together (the party over the radio) and the
-  Lab (the tuning playground) are not ported - the watch plays solo against the bots.
+- **The shell**: the first visit opens on the welcome wizard - two pages in the how-to
+  card's language over the shaded arena (tilt steers, crossing means out; outlast the
+  three bots, a tap hops once, ten wins) - and then on the how-to card's WHEEL pose
+  (calib.c - the port Marble Kick and Rally share) over the round about to start; its
+  settled neutral is the count's hold, and finishing it marks the game taught. Swipe
+  left opens the console pause menu (sound, new match, HOW TO PLAY, the score - the
+  wizard row opens the pages over the frozen screen). Porthole's exit sign, Together
+  (the party over the radio) and the Lab (the tuning playground) are not ported - the
+  watch plays solo against the bots. The wizard's flag is the `help1` int save key.
 - A tap or PWR hops; while out, a tap skips the bots' finishing at speed, as there.
 
 ## Testing
