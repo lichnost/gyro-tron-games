@@ -72,7 +72,8 @@ on Porthole, so the tilt rotation in `calib.c` aims at the other pole.
 
 ## Testing
 
-`python tests/run_scenarios.py` drives the toolkit's emulator: the ring page and the
+`python tests/run_scenarios.py` drives the toolkit's emulator - the goldens are
+byte-exact against both the MSVC and the gcc (`EMU_GCC=1`) build of the DLL: the ring page and the
 race flow, the countdown and the grid, a scripted bot racing a whole three-lap race end
 to end (`-D RL_AUTOPLAY`, seeded and deterministic - the regression is the race) with its
 finish, the ladder step it earned and the save contract, the garage (rank-gated part

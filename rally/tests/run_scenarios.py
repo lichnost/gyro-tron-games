@@ -39,7 +39,7 @@ def find_root():
 def find_project():
     """Where the emulator keeps build/emu (its saves live beside the project, gyrotron.toml)."""
     d = HERE
-    for _ in range(6):
+    for _ in range(10):
         if os.path.isfile(os.path.join(d, "gyrotron.toml")):
             return d
         parent = os.path.dirname(d)
