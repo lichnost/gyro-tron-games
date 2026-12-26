@@ -110,11 +110,21 @@ python anarch/tests/run_scenarios.py                # the golden suite
   (`RCL_FIXED_MAX_HITS`) and an identity fallback for `__builtin_expect`,
   because the emulator's PC build is MSVC. The xtensa build never hits either
   path differently than upstream would.
-- `constants.h`, `images.h`, `levels.h`, `sounds.h`, `texts.h`, `palette.h` -
+- `constants.h`, `levels.h`, `sounds.h`, `texts.h`, `palette.h` -
   original data, unmodified. All of it is `static const`, which the packer
   keeps as DATA (used in place), so the ~200 KB of levels and sprites do not
   cost play RAM. The `settings.h` knobs are picked in `anarch.c` before the
   include, upstream's intended way.
+- `images.h` - the HD asset set: the same RCL 4-bit palette format as
+  upstream, but with every wall texture, sprite, background and weapon
+  manually upscaled from 32×32 to 64×64 (`SFG_TEXTURE_SIZE 64`, texel mask
+  `0x3f`), taken from the `mods/hd` mod of the szymor/anarch fork the
+  reference tree is cloned from (its `hd.diff`, images.h + one menu-layout
+  line in game.h applied verbatim). The 240×240 canvas upscales each
+  near-wall texel to ~15 device px with 32×32 art; the 64×64 set halves
+  that, which the 466 px round screen shows as real extra detail for ~90 KB
+  more package size. Rendering cost is unchanged: the raycast and sprite
+  loops step over screen pixels, not texels.
 - `reference/` - the cloned `szymor/anarch` tree, kept for provenance. Its
   `.c` frontends are stored as `.c.txt`: the toolkit globs every `*.c` under
   the game directory recursively, and unmodified platform frontends must not
