@@ -929,7 +929,6 @@ static FcVec bot_tilt(void) {
 static bool bot_tap(void) {
     const FcMatch *m = &g.match;
     const FcPlayer *c = &m->pl[m->control];
-    const FcVec g2 = {0, -FC_HALF_H};
     const float dx = c->p.x, dy = c->p.y + FC_HALF_H;
     const float dGoal = sqrtf(dx * dx + dy * dy);
     const float dxB = m->ball.p.x - c->p.x, dyB = m->ball.p.y - c->p.y;

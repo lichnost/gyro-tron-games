@@ -236,6 +236,7 @@ static void pen_ring(float cx, float cy, float r, const TgPen *p) {
 
 // ---------------------------------------------------------------- steering (os/steer.h ported)
 
+#if !TG_AUTOPLAY               // the autoplay bot steers its own way, nothing calls these
 static float steer_curve(float deg, float dead, float full, float expo) {
     const float a = (fabsf(deg) - dead) / (full - dead);
     if (a <= 0) return 0;
@@ -261,6 +262,7 @@ static TgTip steer_hand(TgGrav g, TgGrav neutral) {   // the tip from the neutra
     t.y = asinf(v.y / n) * (180.0f / 3.14159265f);
     return t;
 }
+#endif
 
 // The smoother after the spike median (a One Euro filter per axis).
 typedef struct {
@@ -492,6 +494,7 @@ static void stick_settle_on(TgGrav n) {
 
 static float stick_holding(void) { return stick.set ? 1 : 0; }
 
+#if !TG_AUTOPLAY               // the autoplay bot steers its own way, nothing calls this
 static float stick_steer(float heading) {
     if (!stick.set || !stick.filter.set) return 0;
     const TgGrav f = {stick.filter.s[0], stick.filter.s[1], stick.filter.s[2]};
@@ -508,7 +511,7 @@ static float stick_steer(float heading) {
     if (e < -1) e = -1;
     return e * s;
 }
-
+#endif
 
 static bool fx_live(const TgRound *r, const TgFx *f) { return r->ms - f->ms < (f->kind == TG_FX_CRASH ? 1200 : 600); }
 

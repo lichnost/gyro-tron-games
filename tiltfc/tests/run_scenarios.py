@@ -36,6 +36,21 @@ def find_root():
     return os.environ.get("GYROTRON_ROOT") or os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 
 
+def find_project():
+    """Where the emulator keeps build/emu (its saves live beside the project, gyrotron.toml).
+    The walk must reach the repository root even when this file runs from a firmware clone's
+    junction (build/<clone>/sdk/games/<id>/tests) - eight directory levels up."""
+    d = HERE
+    for _ in range(10):
+        if os.path.isfile(os.path.join(d, "gyrotron.toml")):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    return find_root()
+
+
 def run(scenario_path, root, update_golden):
     name = os.path.splitext(os.path.basename(scenario_path))[0]
     work = os.path.join(root, "build", "qa-scenarios", name)
@@ -59,7 +74,7 @@ def run(scenario_path, root, update_golden):
         else:
             steps.append(line)
 
-    out_dir = os.path.join(root, "build", "emu", GAME)
+    out_dir = os.path.join(find_project(), "build", "emu", GAME)
     if fixture:
         # the save store is the game's own NVS image: the fixture replaces it wholesale
         shutil.copyfile(os.path.join(HERE, "fixtures", fixture), os.path.join(out_dir, "save.txt"))
