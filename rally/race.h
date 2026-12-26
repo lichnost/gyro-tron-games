@@ -30,8 +30,8 @@ typedef struct {
 typedef struct { float dist, x; uint32_t ageMs; bool live; } RlRocket;
 typedef struct { float dist, x; uint32_t ms; } RlPuff;
 
-// The kid's car as the garage tuned it; stock is all tier 0, and every rival drives stock (the port's races
-// are stock: no garage).
+// The kid's car as the garage tuned it; stock is all tier 0, and every rival drives stock (the shell
+// passes the garage's tiers to rl_start).
 typedef struct {
     float top, accel, steer, iceTau, iceResponse;
     float offroad, slow;

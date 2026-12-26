@@ -1,0 +1,29 @@
+# The garage: a Racer-ranked kid upgrades Engine to its second tier (Turbo stays rank-free),
+# buys the Blue paint and the Racing stripe; the stars and the kit return in the save, and the
+# never-raced tracks show the seeded level (one below the best raced, inside 0..3).
+target rally
+seed 1
+fixture rally_garage.bin
+title The garage: parts, looks, stars
+
+wait 0.8
+expect_log "screen=rally_tracks"
+tap 233 312
+expect_log "screen=rally_garage"
+wait 0.4
+tap 233 116
+wait 0.3
+tap 233 164
+wait 0.3
+shot garage_parts.png
+tap 312 80
+wait 0.3
+tap 233 112
+wait 0.3
+tap 128 312
+wait 0.3
+shot garage_looks.png
+tap 233 428
+expect_log "screen=rally_tracks"
+wait 0.3
+shot tracks_after.png

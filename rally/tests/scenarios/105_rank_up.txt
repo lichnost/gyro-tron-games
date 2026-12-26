@@ -1,0 +1,11 @@
+# The fifth finish promotes: the Results banner says the rank, the place pays its stars, and
+# both land in the save (the bot races the whole race, seeded and deterministic).
+target rally
+seed 1
+fixture rally_rank.bin
+define RL_AUTOPLAY
+title The fifth finish makes a Racer
+
+wait_log "rl finish" 200
+wait 0.8
+shot results_rank.png

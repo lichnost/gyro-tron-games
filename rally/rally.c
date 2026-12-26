@@ -18,10 +18,15 @@
 //     the how-to card's WHEEL pose (calib.c): held upright, the ring fills while steady, and a
 //     turn of the wheel starts the race - the same grip the race steers by;
 //   - PWR is Boost; a tap on the Rocket button fires it;
-//   - the garage, the shop and the leaderboard of nearby kids are not ported: the watch races
-//     stock, and the records are the kid's own. The Home sign of the original has no job on
-//     the watch (BOOT is home), so the place numeral sits at 12 o'clock in its stead, with
-//     the lap and the speed flanking it under the arc.
+//   - the garage comes over (the original's garage.h): the five Power parts at 10/25/50 stars,
+//     the second and third tier opened by the kid's rank (Racer at 5 finishes, Champion at 15),
+//     the nine paints and four stripes, every purchase Undo-able until the kid leaves the
+//     garage. A finish pays stars by the place (5/3/2/1 - the simplified purse, no day cap).
+//     The difficulty chip (AUTO / EASY / NORMAL / HARD, save.h Mode) rides above the track
+//     cards, and a never-raced track seeds one level below the best level raced elsewhere
+//     (seedLevels). The leaderboard of nearby kids stays behind - no radio. The Home sign of
+//     the original has no job on the watch (BOOT is home), so the place numeral sits at
+//     12 o'clock in its stead, with the lap and the speed flanking it under the arc.
 //
 //   tilt (upright) - steer the car
 //   PWR / tap      - boost / fire a rocket, on its button
@@ -54,8 +59,8 @@ static const tat_api_t *T;
 // #define RL_DEBUG 1
 // #define RL_AUTOPLAY 1
 
-enum { SC_HELP, SC_TRACKS, SC_CALIBRATE, SC_RACE, SC_RESULTS };
-static const char *const SCREEN_NAME[] = {"help", "tracks", "calibrate", "race", "results"};
+enum { SC_HELP, SC_TRACKS, SC_GARAGE, SC_CALIBRATE, SC_RACE, SC_RESULTS };
+static const char *const SCREEN_NAME[] = {"help", "tracks", "garage", "calibrate", "race", "results"};
 #define RL_HELP_PAGES 2
 
 // The chase view's geometry, the original's scaled onto the canvas (480 -> 233).
@@ -81,6 +86,10 @@ static struct {
     int screen, track;
     int help_page, help_prev;   // the welcome wizard's page, and the screen it returns to
     int save_level[RL_TRACKS], save_br[RL_TRACKS], save_bl[RL_TRACKS], help_seen;
+    int stars, finishes, tiers, looks, paint, stripe, mode;   // the garage (the original's save.h)
+    int pay, rank_up;    // what the last finish paid, and the rank it reached (0: none, 1..2 rank+1)
+    int garage_tab;      // 0: parts, 1: looks
+    struct { uint16_t looks; uint8_t parts[RL_PARTS]; uint8_t paint, stripe; } visit;   // this garage visit, for Undo
     bool dirty, tap_boost, tap_rocket, btn_boost, btn_rocket;
     uint32_t ms, page_ms, step_ms, debug_ms, finish_hold;
     uint32_t seed, runs;
@@ -103,6 +112,30 @@ static uint8_t C_INK, C_PLATE, C_PLATE_HI, C_RIM, C_CREAM, C_DIM, C_ORANGE, C_CY
 static uint8_t C_HELD, C_RING, C_STEEL, C_STEEL_DARK;
 static uint8_t SLOT[24];   // the speed arc's green-gold-orange slots, past them the boost's cyan
 
+// ---------------------------------------------------------------- the garage (the original's garage.h)
+
+enum { G_AUTO, G_EASY, G_NORMAL, G_HARD, G_MODES };
+static const char *const MODE_NAME[G_MODES] = {"AUTO", "EASY", "NORMAL", "HARD"};
+static const int8_t HARD_LEVEL[RL_TRACKS] = {3, 1, 2, 4};   // the fixed Hard level, by track
+
+#define RL_PAINTS 9
+#define RL_STRIPES 4
+#define RL_LOOK_STRIPE_BIT 8   // a stripe's owned bit: look | (1 << (RL_LOOK_STRIPE_BIT + i))
+enum { GP_PAINT, GP_STRIPE, GP_PART };
+static const uint16_t PAINT_PRICE[RL_PAINTS] = {0, 5, 5, 5, 10, 10, 10, 20, 30};
+static const uint32_t PAINT_RGB[RL_PAINTS] = {
+    0xE61010, 0x1065E6, 0x10E210, 0x9628DC, 0xFF5AA0, 0xEBEBEB, 0x383840, 0xE6B610, 0xAABED2};
+static const uint8_t RIVAL_LOOKALIKE[RL_PAINTS] = {0, 1, 3, 0, 0, 0, 0, 2, 0};   // that rival wears stock red
+static const char *const STRIPE_NAME[RL_STRIPES] = {"None", "Racing", "Flames", "Bolt"};
+static const uint16_t STRIPE_PRICE[RL_STRIPES] = {0, 10, 15, 15};
+static const char *const PART_NAME[RL_PARTS] = {"Engine", "Turbo", "Tires", "Suspension", "Nitro"};
+static const char *const PART_GAIN[RL_PARTS] = {"Top speed", "Pickup", "Grip", "Bumps", "Boost time"};
+static const uint16_t PART_PRICE[RL_TIERS] = {10, 25, 50};
+enum { RK_ROOKIE, RK_RACER, RK_CHAMPION };
+static const char *const RANK_NAME[3] = {"Rookie", "Racer", "Champion"};
+static const uint8_t RANK_AT[3] = {0, 5, 15};
+static const uint8_t PAY_PLACE[4] = {5, 3, 2, 1};   // stars a finish pays, by place (the simplified purse)
+
 // ---------------------------------------------------------------- small helpers
 
 static void seg(int y, int a, int b, uint8_t col) {
@@ -116,6 +149,54 @@ static float clampf2(float v, float lo, float hi) { return v < lo ? lo : v > hi 
 #endif
 
 static uint8_t col(uint32_t rgb) { return T->canvas_color(g.cv, T->rgb(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255)); }
+
+static void save_int(const char *key, int v) { T->save_set(key, v); }
+
+static void go(int s);   // the screens switch later in the file
+
+// ---------------------------------------------------------------- garage helpers (garage.h)
+
+static int rank_of(int finishes) { return finishes >= RANK_AT[2] ? RK_CHAMPION : finishes >= RANK_AT[1] ? RK_RACER : RK_ROOKIE; }
+static int tier_of(int part) { return g.tiers >> (2 * part) & 3; }
+static void set_tier(int part, int t) { g.tiers = (g.tiers & ~(3u << 2 * part)) | (unsigned)t << 2 * part; }
+
+// A look's owned bit: index 0 (stock red, no stripe) is always on hand, never stored.
+static int look_bit(int group, int i) { return group == GP_PAINT ? i : RL_LOOK_STRIPE_BIT + i; }
+static bool look_owned(int group, int i) { return !i || (g.looks >> look_bit(group, i) & 1); }
+static bool look_worn(int group, int i) { return group == GP_PAINT ? g.paint == i : g.stripe == i; }
+static int price_of(int group, int i) {
+    if (group == GP_PAINT) return PAINT_PRICE[i];
+    if (group == GP_STRIPE) return STRIPE_PRICE[i];
+    const int t = tier_of(i);
+    return t < RL_TIERS ? PART_PRICE[t] : 0;
+}
+// The races a part's next tier still waits for (0: open). Looks are open from the start.
+static int unlock_at(int part) {
+    const int need = RANK_AT[tier_of(part)];
+    return g.finishes >= need ? 0 : need;
+}
+static bool look_bought_this_visit(int group, int i) { return (g.visit.looks >> look_bit(group, i) & 1) != 0; }
+
+// The level the next race on a track runs at (levelOn): the fixed modes, or the ladder - where a
+// never-raced track starts one level below the best level raced elsewhere, inside 0..SEED_MAX.
+static int level_on(int track) {
+    switch (g.mode) {
+    case G_EASY: return RL_EASY_LEVEL;
+    case G_NORMAL: return 0;
+    case G_HARD: return HARD_LEVEL[track];
+    default: break;
+    }
+    if (!g.save_br[track]) {
+        int top = RL_LEVEL_MIN - 1;   // none raced yet
+        for (int t = 0; t < RL_TRACKS; t++)
+            if (g.save_br[t] && g.save_level[t] > top) top = g.save_level[t];
+        if (top >= RL_LEVEL_MIN) {
+            const int seed = top - 1 < 0 ? 0 : top - 1 > RL_LEVEL_SEED_MAX ? RL_LEVEL_SEED_MAX : top - 1;
+            return rl_clamp_level(seed, track);
+        }
+    }
+    return g.save_level[track];
+}
 
 // A sheet frame, anchored at its bottom centre like the original's scaled(): the anchor is
 // how far things shrink toward the horizon.
@@ -442,6 +523,71 @@ static void paint_scene_back(int track) {
     for (int m = 0; m < 3; m++) spr(g.sh_sky, 320, 99, track, x0 + tile_w * m + tile_w / 2, HORIZON + 1, 2 * K, m & 1);
 }
 
+// ---------------------------------------------------------------- the kid's paint job (garage looks)
+
+// The sheet's red car is the kid's: its four body shades (the art's own RGB, tools/mksheets.py
+// keeps them) are found by the very canvas indices the sheet loaded onto - col(rgb) after the
+// load hands back the same entry. The worn paint replaces them, each keeping its share of the
+// body colour's brightness; the stripe paints over the body in one flat colour. Every other
+// pixel (windows, tyres, lights) passes through as its own index.
+#define KID_BODY_N 4
+static const uint32_t KID_BODY_RGB[KID_BODY_N] = {0xE61010, 0x941829, 0x4A1020, 0xB43418};
+static const uint8_t KID_BODY_F[KID_BODY_N] = {255, 164, 82, 199};   // the shade's share of the body's brightness
+static uint8_t KID_BODY_IDX[KID_BODY_N], KID_BODY_MAP[KID_BODY_N];
+static int kid_built_paint = -1, kid_built_stripe = -1;
+
+static uint32_t kid_scaled(uint32_t rgb, int k) {   // rgb held to the pixel's shade
+    const unsigned r = (rgb >> 16 & 255) * KID_BODY_F[k] / 255, gg = (rgb >> 8 & 255) * KID_BODY_F[k] / 255,
+                   b = (rgb & 255) * KID_BODY_F[k] / 255;
+    return (r > 255 ? 255 : r) << 16 | (gg > 255 ? 255 : gg) << 8 | (b > 255 ? 255 : b);
+}
+
+static void kid_car_build(void) {
+    if (kid_built_paint == g.paint && kid_built_stripe == g.stripe) return;
+    uint32_t over = 0;   // the stripe's colour, or 0: none
+    if (g.stripe == 1) over = 0xFAFAFA;
+    if (g.stripe == 2) over = 0xFF7818;
+    if (g.stripe == 3) over = 0xFFE63C;
+    for (int k = 0; k < KID_BODY_N; k++) {
+        KID_BODY_IDX[k] = col(KID_BODY_RGB[k]);
+        KID_BODY_MAP[k] = col(kid_scaled(over ? over : PAINT_RGB[g.paint], k));
+    }
+    kid_built_paint = g.paint;
+    kid_built_stripe = g.stripe;
+}
+
+// The kid's car, blitted by hand so the worn paint and stripe show: the sheet draw has no
+// recolour. Same anchor as spr() (bottom centre), nearest-neighbour like canvas_sprite_scaled.
+static void blit_kid_car(float cx, float bottom, float scale, int frame, bool flip) {
+    if (!g.sh_cars) return;
+    int sw = 0, sh = 0, fw = 0, fh = 0;
+    T->sheet_info(g.sh_cars, &sw, &sh, &fw, &fh);
+    const uint8_t *px = T->sheet_pixels(g.sh_cars);
+    if (!px) return;
+    kid_car_build();
+    const int w = (int)(fw * scale + 0.5f), h = (int)(fh * scale + 0.5f);
+    if (w < 1 || h < 1) return;
+    const int x0 = (int)(cx - w / 2.0f), y0 = (int)(bottom - h);
+    for (int dy = 0; dy < h; dy++) {
+        const int sy = (int)(dy / scale);
+        if (sy < 0 || sy >= fh) continue;
+        const uint8_t *row = px + sy * sw + frame * fw;
+        for (int dx = 0; dx < w; dx++) {
+            const int sx = flip ? fw - 1 - (int)(dx / scale) : (int)(dx / scale);
+            if (sx < 0 || sx >= fw) continue;
+            const uint8_t c = row[sx];
+            if (!c) continue;
+            uint8_t out = c;
+            for (int k = 0; k < KID_BODY_N; k++)
+                if (c == KID_BODY_IDX[k]) {
+                    out = KID_BODY_MAP[k];
+                    break;
+                }
+            T->canvas_pixel(g.cv, x0 + dx, y0 + dy, out);
+        }
+    }
+}
+
 static void paint_player_car(float steer) {
     static int frame = CAR_STRAIGHT;
     const RlCar *p = &g.race.car[RL_PLAYER];
@@ -452,7 +598,9 @@ static void paint_player_car(float steer) {
     const int lift = (int)(hop_of(p) * 44 * K);
     T->canvas_fill_rect(g.cv, x - (int)(30 * K), CAR_ROW - 3, (int)(60 * K), 3, C_RIM);   // the shadow stays on the road
     if (p->boostMs) flames(x, CAR_ROW - lift, 1, false);
-    spr(g.sh_cars, 34, 28, lean * 4, (float)x, (float)(CAR_ROW - lift), 2 * K, false);
+    if (!g.paint && !g.stripe)   // stock red, no stripe: the sheet's own draw
+        spr(g.sh_cars, 34, 28, lean * 4, (float)x, (float)(CAR_ROW - lift), 2 * K, false);
+    else blit_kid_car((float)x, (float)(CAR_ROW - lift), 2 * K, lean * 4, false);
 }
 
 // ---------------------------------------------------------------- outlined text (the reference HUD's numerals)
@@ -658,14 +806,32 @@ static void paint_track_card(int i, int x, int y, bool pressed) {
 static void paint_tracks(void) {
     T->canvas_clear(g.cv, C_INK);
     out_centered(CC, 6, "RALLY", 2, C_GOLD);
+    // the difficulty chip: the adaptive ladder, or a fixed level (the original's Mode)
+    char chip[12];
+    snprintf(chip, sizeof(chip), "< %s >", MODE_NAME[g.mode]);
     const tat_input_t *in = T->input();
+    const bool chip_dn = in->touch.down && abs(in->touch.x / SCALE - CC) <= 40 && abs(in->touch.y / SCALE - 32) <= 8;
+    T->canvas_fill_rect(g.cv, CC - 40, 24, 80, 16, chip_dn ? C_GOLD : C_PLATE_HI);
+    T->canvas_text_centered(g.cv, CC, 32, chip, chip_dn ? C_INK : C_CREAM, 1, true);
     for (int i = 0; i < RL_TRACKS; i++) {
         const int x = i % 2 ? CC + 38 : CC - 38, y = i < 2 ? 68 : 124;
         const bool pressed =
             in->touch.down && abs(in->touch.x / SCALE - x) <= CARD_W / 2 && abs(in->touch.y / SCALE - y) <= CARD_H / 2;
         paint_track_card(i, x, y, pressed);
+        if (g.mode == G_AUTO) {   // the ladder's level the next race here runs at
+            char lv[8];
+            snprintf(lv, sizeof(lv), "LV %d", level_on(i));
+            out_text(x - CARD_W / 2 + 4, y - CARD_H / 2 + 3, lv, 1, C_CREAM);
+        }
     }
     T->canvas_text_centered(g.cv, CC, 172, "TAP A TRACK TO RACE IT", C_DIM, 1, true);
+    // the garage: what the stars are for
+    char st[12];
+    snprintf(st, sizeof(st), "GARAGE *%d", g.stars);
+    const bool g_dn = in->touch.down && abs(in->touch.x / SCALE - CC) <= 42 && abs(in->touch.y / SCALE - 156) <= 8;
+    T->canvas_fill_rect(g.cv, CC - 42, 148, 84, 16, g_dn ? C_GOLD : C_ORANGE);
+    T->canvas_fill_rect(g.cv, CC - 40, 150, 80, 12, g_dn ? C_GOLD : C_PLATE_HI);
+    T->canvas_text_centered(g.cv, CC, 156, st, g_dn ? C_INK : C_GOLD, 1, true);
 }
 
 static void paint_calibrate(void) {
@@ -710,9 +876,9 @@ static void paint_help(void) {
         T->canvas_text_centered(g.cv, CC, 112, "TURN IT TO STEER.", C_CREAM, 1, true);
         T->canvas_text_centered(g.cv, CC, 128, "GRAB THE CHARGES.", C_CREAM, 1, true);
     } else {
-        T->canvas_text_centered(g.cv, CC, 96, "LEFT BOOSTS. RIGHT", C_CREAM, 1, true);
-        T->canvas_text_centered(g.cv, CC, 112, "FIRES THE ROCKET.", C_CREAM, 1, true);
-        T->canvas_text_centered(g.cv, CC, 128, "PWR BOOSTS TOO.", C_CREAM, 1, true);
+        T->canvas_text_centered(g.cv, CC, 96, "LEFT BOOSTS, RIGHT", C_CREAM, 1, true);
+        T->canvas_text_centered(g.cv, CC, 112, "FIRES. PWR BOOSTS.", C_CREAM, 1, true);
+        T->canvas_text_centered(g.cv, CC, 128, "STARS TUNE YOUR CAR.", C_CREAM, 1, true);
     }
     const char *go_line = g.help_page == RL_HELP_PAGES - 1 ? "TO THE WHEEL" : "MORE";
     const int w = T->text_width(go_line, 1, true) + 14;
@@ -741,6 +907,12 @@ static void paint_results(void) {
                  (unsigned)((ms - g.prev_best) / 1000 % 10));
         T->canvas_text_centered(g.cv, CC, 88, buf, C_DIM, 1, true);
     }
+    // what the finish paid, and the rank it reached, clear of the best-yet banner
+    if (g.pay) {
+        if (g.rank_up) snprintf(buf, sizeof(buf), "* +%d  YOU ARE %s", g.pay, RANK_NAME[g.rank_up]);
+        else snprintf(buf, sizeof(buf), "* +%d", g.pay);
+        out_centered(CC, g.new_best ? 104 : 97, buf, 1, C_GOLD);
+    }
     // the two taps: race again (left), the tracks (right)
     const tat_input_t *in = T->input();
     const bool a_down = in->touch.down && abs(in->touch.x / SCALE - (CC - 48)) <= 32 && abs(in->touch.y / SCALE - 128) <= 11;
@@ -753,10 +925,195 @@ static void paint_results(void) {
     }
 }
 
+// ---------------------------------------------------------------- the garage
+
+#define GAR_ROW_W 112
+#define GAR_ROW_H 22
+#define GAR_ROW_Y0 58
+#define GAR_ROW_GAP 24
+
+static void paint_garage(void) {
+    T->canvas_clear(g.cv, C_INK);
+    T->canvas_text_centered(g.cv, CC, 12, "GARAGE", C_GOLD, 2, true);
+    char line[32];
+    snprintf(line, sizeof(line), "*%d", g.stars);
+    out_text(50, 24, line, 1, C_GOLD);
+    snprintf(line, sizeof(line), "%s", RANK_NAME[rank_of(g.finishes)]);
+    out_text(186 - T->text_width(line, 1, true), 24, line, 1, C_DIM);
+    const tat_input_t *in = T->input();
+    for (int t = 0; t < 2; t++) {   // the two shelves
+        const int x = t ? CC + 40 : CC - 40;
+        const bool on = g.garage_tab == t;
+        const bool dn = !on && in->touch.down && abs(in->touch.x / SCALE - x) <= 35 && abs(in->touch.y / SCALE - 40) <= 8;
+        T->canvas_fill_rect(g.cv, x - 35, 32, 70, 16, on || dn ? C_GOLD : C_PLATE_HI);
+        T->canvas_text_centered(g.cv, x, 40, t ? "LOOKS" : "PARTS", on || dn ? C_INK : C_CREAM, 1, true);
+    }
+    if (!g.garage_tab) {   // the five Power parts, the next tier's price on the row
+        for (int p = 0; p < RL_PARTS; p++) {
+            const int y = GAR_ROW_Y0 + p * GAR_ROW_GAP;
+            const bool dn = in->touch.down && abs(in->touch.x / SCALE - CC) <= GAR_ROW_W / 2 &&
+                            abs(in->touch.y / SCALE - y) <= GAR_ROW_H / 2;
+            T->canvas_fill_rect(g.cv, CC - GAR_ROW_W / 2, y - GAR_ROW_H / 2 + (dn ? 1 : 0), GAR_ROW_W, GAR_ROW_H - 1,
+                                C_PLATE_HI);
+            T->canvas_fill_rect(g.cv, CC - GAR_ROW_W / 2 + 1, y - GAR_ROW_H / 2 + 1 + (dn ? 1 : 0), GAR_ROW_W - 2,
+                                GAR_ROW_H - 3, C_PLATE);
+            T->canvas_text(g.cv, CC - 52, y - 9, PART_NAME[p], C_CREAM, 1, true);
+            T->canvas_text(g.cv, CC - 52, y + 1, PART_GAIN[p], C_DIM, 1, true);
+            const int t = tier_of(p);
+            for (int d = 0; d < RL_TIERS; d++)
+                T->canvas_fill_circle(g.cv, CC + 32 + d * 10, y - 8, 2, d < t ? C_GOLD : C_PLATE_HI);
+            const int need = unlock_at(p);
+            int px = CC + 52;   // the right column, right-aligned to the row's edge
+            if (t >= RL_TIERS) {
+                snprintf(line, sizeof(line), "MAX");
+                px -= T->text_width(line, 1, true);
+                T->canvas_text(g.cv, px, y + 4, line, C_GREEN, 1, true);
+            } else if (need) {
+                snprintf(line, sizeof(line), "%d RACES", need);
+                px -= T->text_width(line, 1, true);
+                T->canvas_text(g.cv, px, y + 4, line, C_HELD, 1, true);
+            } else {
+                snprintf(line, sizeof(line), "*%d", PART_PRICE[t]);
+                px -= T->text_width(line, 1, true);
+                T->canvas_text(g.cv, px, y + 4, line, g.stars >= PART_PRICE[t] ? C_GOLD : C_DIM, 1, true);
+            }
+        }
+    } else {   // the nine paints and the four stripes; a tap wears what is owned
+        for (int i = 0; i < RL_PAINTS; i++) {
+            const int x = CC + (i % 3 - 1) * 44, y = 56 + i / 3 * 30;
+            const bool owned = look_owned(GP_PAINT, i), worn = look_worn(GP_PAINT, i);
+            T->canvas_fill_circle(g.cv, x, y, 12, C_RIM);
+            T->canvas_fill_circle(g.cv, x, y, worn ? 10 : 9, col(PAINT_RGB[i]));
+            const char *l;
+            if (worn) l = "WORN";
+            else if (owned) l = "OWN";
+            else {
+                snprintf(line, sizeof(line), "*%d", PAINT_PRICE[i]);
+                l = line;
+            }
+            T->canvas_text_centered(g.cv, x, y + 16, l,
+                                    worn ? C_GOLD : owned ? C_CREAM : g.stars >= PAINT_PRICE[i] ? C_GOLD : C_DIM, 1,
+                                    true);
+        }
+        for (int s = 0; s < RL_STRIPES; s++) {
+            const int x = CC + (s - 1) * 52, y = 156;
+            const bool worn = look_worn(GP_STRIPE, s);
+            T->canvas_fill_rect(g.cv, x - 25, y - 8, 50, 16, worn ? C_GOLD : C_PLATE_HI);
+            T->canvas_text_centered(g.cv, x, y, STRIPE_NAME[s], worn ? C_INK : C_CREAM, 1, true);
+        }
+    }
+    blit_kid_car((float)CC, 200, 1.2f, CAR_STRAIGHT * 4, false);   // the car as it is worn now
+    T->canvas_fill_rect(g.cv, CC - 30, 207, 60, 14, C_ORANGE);
+    T->canvas_fill_rect(g.cv, CC - 28, 209, 56, 10, C_PLATE_HI);
+    T->canvas_text_centered(g.cv, CC, 214, "BACK", C_CREAM, 1, true);
+}
+
+static void garage_save(void) {   // every purchase checkpoints at once (the original's dirtyNow)
+    save_int("st", g.stars);
+    save_int("fin", g.finishes);
+    save_int("tr", g.tiers);
+    save_int("lk", g.looks);
+    save_int("pe", g.paint);
+    save_int("se", g.stripe);
+    save_int("mod", g.mode);
+}
+
+static void garage_open(void) {   // a visit begins: its purchases Undo until the kid leaves
+    memset(&g.visit, 0, sizeof(g.visit));
+    g.visit.paint = (uint8_t)g.paint;
+    g.visit.stripe = (uint8_t)g.stripe;
+    go(SC_GARAGE);
+}
+
+static void garage_wear(int group, int i) {
+    if (group == GP_PAINT) g.paint = i;
+    else g.stripe = i;
+    kid_built_paint = -1;   // the next blit rebuilds
+    garage_save();
+    g.dirty = true;
+}
+
+static void garage_tap_part(int p) {
+    const int t = tier_of(p);
+    if (t >= RL_TIERS || unlock_at(p)) return;   // full, or still waiting on the rank
+    if (g.visit.parts[p]) {   // undo: the top tier bought this visit goes back
+        set_tier(p, t - 1);
+        g.stars += PART_PRICE[t - 1];
+        g.visit.parts[p]--;
+        T->log("rl undo part=%d tier=%d", p, t - 1);
+    } else if (g.stars >= PART_PRICE[t]) {
+        g.stars -= PART_PRICE[t];
+        set_tier(p, t + 1);
+        g.visit.parts[p]++;
+        T->log("rl buy part=%d tier=%d stars=%d", p, t + 1, g.stars);
+    }
+    garage_save();
+    g.dirty = true;
+}
+
+static void garage_tap_look(int group, int i) {
+    if (look_owned(group, i)) {
+        if (look_worn(group, i) && look_bought_this_visit(group, i)) {   // undo: back to what it wore coming in
+            g.looks &= ~(1 << look_bit(group, i));
+            g.visit.looks &= ~(1 << look_bit(group, i));
+            g.stars += price_of(group, i);
+            const int back = group == GP_PAINT ? g.visit.paint : g.visit.stripe;
+            T->log("rl undo look=%d", look_bit(group, i));
+            garage_wear(group, look_owned(group, back) ? back : 0);
+            return;
+        }
+        garage_wear(group, i);   // owned: just wear it
+    } else if (g.stars >= price_of(group, i)) {
+        g.stars -= price_of(group, i);
+        g.looks |= 1 << look_bit(group, i);
+        g.visit.looks |= 1 << look_bit(group, i);
+        T->log("rl buy look=%d stars=%d", look_bit(group, i), g.stars);
+        garage_wear(group, i);   // a new look goes on at once
+    }
+}
+
+static void update_garage(void) {
+    const tat_gestures_t *ges = T->gestures();
+    if (!ges->tap) return;
+    const int x = ges->x / SCALE, y = ges->y / SCALE;
+    if (abs(x - CC) <= 30 && abs(y - 214) <= 8) {
+        go(SC_TRACKS);
+        return;
+    }
+    if (abs(y - 40) <= 8) {
+        if (abs(x - (CC - 40)) <= 35 && g.garage_tab) g.garage_tab = 0;
+        else if (abs(x - (CC + 40)) <= 35 && !g.garage_tab) g.garage_tab = 1;
+        else return;
+        g.dirty = true;
+        return;
+    }
+    if (!g.garage_tab) {
+        for (int p = 0; p < RL_PARTS; p++)
+            if (abs(x - CC) <= GAR_ROW_W / 2 && abs(y - (GAR_ROW_Y0 + p * GAR_ROW_GAP)) <= GAR_ROW_H / 2) {
+                garage_tap_part(p);
+                return;
+            }
+    } else {
+        for (int i = 0; i < RL_PAINTS; i++) {
+            const int px = CC + (i % 3 - 1) * 44, py = 56 + i / 3 * 30;
+            if ((x - px) * (x - px) + (y - py) * (y - py) <= 14 * 14) {
+                garage_tap_look(GP_PAINT, i);
+                return;
+            }
+        }
+        for (int s = 0; s < RL_STRIPES; s++)
+            if (abs(x - (CC + (s - 1) * 52)) <= 25 && abs(y - 156) <= 8) {
+                garage_tap_look(GP_STRIPE, s);
+                return;
+            }
+    }
+}
+
 static void draw_page(void) {
     switch (g.screen) {
     case SC_HELP: paint_help(); break;
     case SC_TRACKS: paint_tracks(); break;
+    case SC_GARAGE: paint_garage(); break;
     case SC_CALIBRATE: paint_calibrate(); break;
     case SC_RACE: paint_race(); break;
     default: paint_results(); break;
@@ -832,17 +1189,30 @@ static void record_finish(void) {
             snprintf(key, sizeof(key), "lvl%d", g.track);
             T->save_set(key, next);
         }
+        // every finish counts toward the rank, and the place pays stars (the simplified purse)
+        const int before = rank_of(g.finishes);
+        if (g.finishes < 255) g.finishes++;
+        g.rank_up = rank_of(g.finishes) > before ? rank_of(g.finishes) : 0;
+        g.pay = PAY_PLACE[r->place < 1 ? 1 : r->place > 4 ? 4 : r->place - 1];
+        g.stars += g.pay;
+        garage_save();
+        T->log("rl pay stars=%d rank=%d", g.pay, g.rank_up);
     }
     T->log("rl finish place=%d ms=%u best=%d level=%d", r->place, ms, g.save_br[g.track], g.save_level[g.track]);
 }
 
 static void start_race(void) {
-    const uint8_t stock[RL_PARTS] = {0, 0, 0, 0, 0};
-    rl_start(&g.race, &RL_TRACK[g.track], g.seed + ++g.runs, g.save_level[g.track], stock);
+    uint8_t kit[RL_PARTS];   // the kid's parts, not the stock car any more
+    for (int i = 0; i < RL_PARTS; i++) kit[i] = (uint8_t)tier_of(i);
+    rl_start(&g.race, &RL_TRACK[g.track], g.seed + ++g.runs, level_on(g.track), kit);
+    if (RIVAL_LOOKALIKE[g.paint])   // a rival in the kid's exact colour wears stock red instead
+        for (int i = 1; i < RL_CARS; i++)
+            if (g.race.car[i].paint == RIVAL_LOOKALIKE[g.paint]) g.race.car[i].paint = 0;
     g.steer = 0;
     g.ctl.steer = 0;
     g.ctl.boost = g.ctl.rocket = false;
     g.finish_hold = 0;
+    g.pay = g.rank_up = 0;
     go(SC_RACE);
 }
 
@@ -906,6 +1276,16 @@ static void update_race(float dt) {
 static void update_tracks(void) {
     const tat_gestures_t *ges = T->gestures();
     if (!ges->tap) return;
+    if (abs(ges->x / SCALE - CC) <= 40 && abs(ges->y / SCALE - 32) <= 8) {   // the chip: AUTO -> EASY -> ...
+        g.mode = (g.mode + 1) % G_MODES;
+        garage_save();
+        g.dirty = true;
+        return;
+    }
+    if (abs(ges->x / SCALE - CC) <= 42 && abs(ges->y / SCALE - 156) <= 8) {   // the garage pill
+        garage_open();
+        return;
+    }
     for (int i = 0; i < RL_TRACKS; i++) {
         const int x = i % 2 ? CC + 38 : CC - 38, y = i < 2 ? 68 : 124;
         if (abs(ges->x / SCALE - x) <= CARD_W / 2 && abs(ges->y / SCALE - y) <= CARD_H / 2) {
@@ -967,7 +1347,11 @@ static void rl_update(float dt) {
             }
             T->menu_close();
             break;
-        case 2:   // the wizard, over whatever screen asked for it
+        case 2:   // the garage: a race still running is left behind
+            T->menu_close();
+            garage_open();
+            break;
+        case 3:   // the wizard, over whatever screen asked for it
             T->menu_close();
             help_open(g.screen);
             break;
@@ -994,6 +1378,7 @@ static void rl_update(float dt) {
     switch (g.screen) {
     case SC_HELP: update_help(); break;
     case SC_TRACKS: update_tracks(); break;
+    case SC_GARAGE: update_garage(); break;
     case SC_CALIBRATE: {
 #if RL_AUTOPLAY
         g.neutral = (RcGrav){0, 1000, 0};
@@ -1017,13 +1402,11 @@ static void rl_draw(void) {
     if (!g.cv) return;
 
     if (T->menu_is_open()) {
-        char laps[16];
-        snprintf(laps, sizeof(laps), "%d/%d", rl_lap_of(&g.race, RL_PLAYER), RL_LAPS);
         const tat_menu_row_t rows[] = {
             T->menu_sound_row(),
             {"QUIT RACE", "GO", g.screen == SC_RACE ? T->ui_color(TAT_UI_DANGER) : T->ui_color(TAT_UI_LABEL)},
+            {"GARAGE", "OPEN", T->ui_color(TAT_UI_ACCENT)},
             {"HOW TO PLAY", "SHOW", T->ui_color(TAT_UI_ACCENT)},
-            {"LAP", laps, T->ui_color(TAT_UI_LABEL)},
         };
         T->menu_draw(rows, 4, "PAUSED");
         return;
@@ -1037,7 +1420,7 @@ static void rl_enter(void) { g.dirty = true; }
 
 static void rl_redraw(void) { g.dirty = true; }
 
-static bool rl_keep_awake(void) { return !T->menu_is_open() && g.screen != SC_TRACKS; }
+static bool rl_keep_awake(void) { return !T->menu_is_open() && g.screen != SC_TRACKS && g.screen != SC_GARAGE; }
 
 static void rl_begin(const tat_api_t *api) {
     T = api;
@@ -1118,6 +1501,13 @@ static void rl_begin(const tat_api_t *api) {
         T->save_get(key, &g.save_bl[i], 0);
     }
     T->save_get("help1", &g.help_seen, 0);
+    T->save_get("st", &g.stars, 0);      // stars can only grow
+    T->save_get("fin", &g.finishes, 256);
+    T->save_get("tr", &g.tiers, 1 << (2 * RL_PARTS));   // five parts, two bits each
+    T->save_get("lk", &g.looks, 1 << 12);
+    T->save_get("pe", &g.paint, RL_PAINTS);
+    T->save_get("se", &g.stripe, RL_STRIPES);
+    T->save_get("mod", &g.mode, G_MODES);
     g.seed = (uint32_t)(T->now_us() / 1000);
     g.track = 0;
     memset(&g.race, 0, sizeof(g.race));

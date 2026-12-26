@@ -38,23 +38,44 @@ on Porthole, so the tilt rotation in `calib.c` aims at the other pole.
   onto the round 233×233 canvas. The place numeral sits at 12 o'clock in the Home sign's
   stead, the lap and the speed flanking it under the arc; PWR is Boost.
 - **The shell**: Porthole's pause page becomes the console pause menu (swipe left: sound,
-  quit race, HOW TO PLAY, the lap). The garage, the shop, the purse and the nearby-kids
-  leaderboard are not ported: the watch races stock, and the records are the kid's own
-  (best race and lap per track, saved). PWR is Boost; the Rocket button is tapped on
-  screen.
+  quit race, GARAGE, HOW TO PLAY). The nearby-kids leaderboard and the radio party stay
+  behind - the Gyro-Tron has no radio; the port races solo against the original's rivals.
+  PWR is Boost; the Rocket button is tapped on screen.
+- **The garage** (`rally.c`, the original's `garage.h` economy, simplified purse): a finish
+  pays stars by the place (1st 5, 2nd 3, 3rd 2, 4th 1 - no day cap; the original's
+  `purse.h` paid 1★ a finish under a daily book, which needs its radio shell). Every
+  finish, any place, counts toward the rank: Rookie → Racer at 5 finishes → Champion at
+  15, said on a Results banner when it happens. The garage page (from the tracks screen's
+  GARAGE pill or the pause menu) sells the five Power parts - Engine, Turbo, Tires,
+  Suspension, Nitro - at 10/25/50★ a tier, the second and third tier opened by the rank
+  ("5 RACES" on the row until then), and the looks: nine paints (Red free; 5/10/20/30★)
+  and four stripes (Racing 10, Flames 15, Bolt 15), bought-and-worn in one tap. Every
+  purchase checkpoints the save at once and is Undo-able by tapping the row again, until
+  the kid leaves the garage (the original's Visit). The kid's car wears the look in the
+  race and in the garage's preview: the sheet's red body shades are recoloured by hand
+  blit (`blit_kid_car`), the stripe painted over; a rival whose exact colour the kid
+  wears drives stock red instead (`RIVAL_LOOKALIKE`). The race runs the bought kit, not
+  the stock car (`rl_handling` was already in the ported engine).
+- **The difficulty chip** rides above the track cards: AUTO (the adaptive ladder, the
+  card shows the level the next race runs at), EASY (-8), NORMAL (0), HARD (3/1/2/4 by
+  track - the original's `HARD_LEVEL`). A never-raced track seeds one level below the
+  best level raced elsewhere, inside 0..3 (`seedLevels`), in AUTO only.
+- **The save** is `save_get`/`save_set` int keys: `lvl%d`/`br%d`/`bl%d` per track as
+  before, plus `st` (stars), `fin` (finishes), `tr` (part tiers, two bits each), `lk`
+  (owned looks bitmap), `pe`/`se` (worn paint/stripe), `mod` (difficulty), `help1`.
 - **The welcome wizard** fronts a first visit (no saved best, never read it), in the
   ring page's style: the quiet plate with the two pages - hold it like a wheel, turn to
-  steer, grab the charges; left boosts, right fires the rocket, PWR boosts too - then
-  the grip lesson's ring. A tap moves on, a swipe right steps back. The pause menu's
+  steer, grab the charges; left boosts, right fires, PWR boosts, stars tune the car -
+  then the grip lesson's ring. A tap moves on, a swipe right steps back. The pause menu's
   HOW TO PLAY row opens it over the frozen screen; the flag is the `help1` int save
   key.
-- **A race together** (the party over the radio) is not ported - the Gyro-Tron has no
-  radio; the port races solo against the original's rivals.
 
 ## Testing
 
 `python tests/run_scenarios.py` drives the toolkit's emulator: the ring page and the
 race flow, the countdown and the grid, a scripted bot racing a whole three-lap race end
 to end (`-D RL_AUTOPLAY`, seeded and deterministic - the regression is the race) with its
-finish, the ladder step it earned, and the save contract. `-D RL_DEBUG` logs the race a
-few times a second; neither define ships.
+finish, the ladder step it earned and the save contract, the garage (rank-gated part
+tiers, looks bought and worn, stars in the save, the seeded levels on the cards), and
+the fifth-finish promotion. `-D RL_DEBUG` logs the race a few times a second; neither
+define ships.

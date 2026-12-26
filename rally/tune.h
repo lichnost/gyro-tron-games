@@ -43,7 +43,7 @@
 #define RL_PICKUP_HALF_W 0.26f
 #define RL_GRID_SPACING 7
 
-// The garage's Power parts (kept for handling(); the port races stock, no garage).
+// The garage's Power parts (handling(); the shell's garage buys the tiers, race.c applies them).
 enum { RL_ENGINE, RL_TURBO, RL_TIRES, RL_SUSPENSION, RL_NITRO, RL_PARTS };
 #define RL_TIERS 3
 #define RL_KIT_SCALE 0.0425f
