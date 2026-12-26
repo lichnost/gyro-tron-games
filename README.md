@@ -5,7 +5,9 @@ Kick](marblekick/) (the wooden tilt labyrinth), [Tilt FC](tiltfc/) (top-down str
 football), [Rally](rally/) (the steering-wheel arcade race) and [Tangle](tangle/) (the
 neon light-trail arena). Each ships its own BRIEF.md, icon and golden scenario suite,
 kept passing in the toolkit's emulator (17 scenarios, 34 goldens byte for byte), and
-packs into a validated .tat.
+packs into a validated .tat. Every game also fronts the first run with
+welcome/onboarding screens - a HOW TO PLAY wizard and a pause-menu row back to it:
+that is a house rule, no exceptions (see AGENTS.md).
 
 ---
 

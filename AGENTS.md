@@ -33,6 +33,10 @@ python cli.py install build/<id>.tat                        # to a watch over US
 
 - Games are plain C against the platform's single header contract (`tat/tat_api.h`);
   fixed 20 ms simulation step.
+- **Welcome/onboarding screens are always required**: every game fronts the first run
+  with a HOW TO PLAY wizard (tap/swipe pages, in the game's own style) and keeps a row
+  back to it in the pause menu, so the rules are reachable at any time. No exceptions,
+  ports and new games alike.
 - The emulator is **deterministic**: scenario goldens must match byte for byte. Commit
   updated goldens only when a visual change is intended.
 - Each game's `docs/BRIEF.md` is the product contract and module map — read it before
